@@ -54,20 +54,31 @@ namespace LightsOut.Environment.Editor
 
             var wallMat = GetOrCreateMaterial("M_Wall", new Color(0.26f, 0.29f, 0.25f), 0.15f, 0f);
             var floorMat = GetOrCreateMaterial("M_Floor", new Color(0.20f, 0.13f, 0.09f), 0.2f, 0f);
+            var ceilingMat = GetOrCreateMaterial("M_Ceiling", new Color(0.5f, 0.5f, 0.48f), 0.1f, 0f);
             var woodMat = GetOrCreateMaterial("M_Wood", new Color(0.34f, 0.21f, 0.12f), 0.25f, 0f);
             var metalMat = GetOrCreateMaterial("M_Metal", new Color(0.33f, 0.34f, 0.36f), 0.45f, 0.6f);
             var bulbMat = GetOrCreateMaterial("M_Bulb", new Color(1f, 0.92f, 0.75f), 0.6f, 0f, emissive: true);
 
+            // Realistic Poly Haven (CC0) surfaces, used when the textures are in the project.
+            ApplySurface(wallMat, "decrepit_wallpaper", new Vector2(2f, 1.7f), new Color(0.75f, 0.72f, 0.68f));
+            ApplySurface(floorMat, "dark_wooden_planks", new Vector2(2f, 2f), Color.white);
+            ApplySurface(ceilingMat, "damaged_plaster", new Vector2(2f, 2f), new Color(0.7f, 0.7f, 0.68f));
+            ApplySurface(woodMat, "distressed_painted_planks", new Vector2(1f, 2f), new Color(0.8f, 0.78f, 0.75f));
+            ApplySurface(metalMat, "rusty_metal_02", new Vector2(0.5f, 0.5f), new Color(0.45f, 0.45f, 0.45f));
+            var beamMat = GetOrCreateMaterial("M_Beam", new Color(0.2f, 0.13f, 0.09f), 0.2f, 0f);
+            ApplySurface(beamMat, "dark_wooden_planks", new Vector2(0.15f, 1.5f), new Color(0.6f, 0.55f, 0.5f));
+
             var root = new GameObject("Room");
             try
             {
-                BuildStructure(root.transform, wallMat, floorMat);
-                BuildFurniture(root.transform, woodMat, metalMat, out var radio);
+                BuildStructure(root.transform, wallMat, floorMat, ceilingMat);
+                BuildFurniture(root.transform, woodMat, metalMat, beamMat, out var radio);
                 BuildDoor(root.transform, woodMat);
                 BuildAnchors(root.transform);
                 BuildCodeReveal(root.transform);
                 BuildAudio(root.transform, radio);
                 BuildLighting(root.transform, bulbMat);
+                RoomDresser.Dress(root.transform);
 
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
                 AssetDatabase.SaveAssets();
@@ -82,13 +93,13 @@ namespace LightsOut.Environment.Editor
 
         // ---------------------------------------------------------------- structure
 
-        static void BuildStructure(Transform root, Material wallMat, Material floorMat)
+        static void BuildStructure(Transform root, Material wallMat, Material floorMat, Material ceilingMat)
         {
             var s = Group(root, "Structure");
             float w = WallThickness, h = RoomHeight, r = RoomHalf;
 
             StaticBox(s, "Floor", new Vector3(0, -w / 2, 0), new Vector3(2 * r, w, 2 * r), floorMat);
-            StaticBox(s, "Ceiling", new Vector3(0, h + w / 2, 0), new Vector3(2 * r, w, 2 * r), wallMat);
+            StaticBox(s, "Ceiling", new Vector3(0, h + w / 2, 0), new Vector3(2 * r, w, 2 * r), ceilingMat);
             StaticBox(s, "Wall_Back", new Vector3(0, h / 2, -r - w / 2), new Vector3(2 * r + 2 * w, h, w), wallMat);
             StaticBox(s, "Wall_Left", new Vector3(-r - w / 2, h / 2, 0), new Vector3(w, h, 2 * r), wallMat);
             StaticBox(s, "Wall_Right", new Vector3(r + w / 2, h / 2, 0), new Vector3(w, h, 2 * r), wallMat);
@@ -103,7 +114,7 @@ namespace LightsOut.Environment.Editor
                 new Vector3(DoorWidth, h - DoorHeight, w), wallMat);
         }
 
-        static void BuildFurniture(Transform root, Material wood, Material metal, out Transform radio)
+        static void BuildFurniture(Transform root, Material wood, Material metal, Material beam, out Transform radio)
         {
             var f = Group(root, "Furniture");
 
@@ -123,12 +134,12 @@ namespace LightsOut.Environment.Editor
             StaticBox(f, "Shelf", new Vector3(-0.9f, 1.7f, 0.2f), new Vector3(0.3f, 0.03f, 0.7f), wood);
             StaticBox(f, "Shelf_Post", new Vector3(-1.02f, 0.85f, 0.2f), new Vector3(0.04f, 1.7f, 0.04f), wood);
 
-            // Fuse box on a post, front-left.
-            StaticBox(f, "FuseBox_Post", new Vector3(-0.55f, 0.55f, 0.72f), new Vector3(0.1f, 1.1f, 0.1f), metal);
+            // Fuse box mounted on a floor-to-ceiling wooden support pillar, front-left.
+            StaticBox(f, "FuseBox_Pillar", new Vector3(-0.55f, RoomHeight / 2, 0.875f), new Vector3(0.14f, RoomHeight, 0.12f), beam);
             StaticBox(f, "FuseBox", new Vector3(-0.55f, 1.3f, 0.74f), new Vector3(0.4f, 0.45f, 0.15f), metal);
 
-            // Keypad on a post, front-right.
-            StaticBox(f, "Keypad_Post", new Vector3(0.45f, 0.55f, 0.76f), new Vector3(0.08f, 1.1f, 0.08f), metal);
+            // Keypad mounted on a second pillar, front-right.
+            StaticBox(f, "Keypad_Pillar", new Vector3(0.45f, RoomHeight / 2, 0.84f), new Vector3(0.14f, RoomHeight, 0.12f), beam);
             StaticBox(f, "Keypad_Plate", new Vector3(0.45f, 1.2f, 0.76f), new Vector3(0.2f, 0.26f, 0.04f), metal);
 
             // Radio on the drawer unit (positioned audio source).
@@ -308,6 +319,87 @@ namespace LightsOut.Environment.Editor
             }
             AssetDatabase.CreateAsset(mat, path);
             return mat;
+        }
+
+        /// <summary>Puts a Poly Haven texture set (base colour + normal map) on a material, if present.</summary>
+        static void ApplySurface(Material mat, string textureSet, Vector2 tiling, Color tint)
+        {
+            string dir = $"{RootFolder}/Textures/{textureSet}";
+            var diff = AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/{textureSet}_diff_1k.jpg");
+            if (!diff) return;
+            var nor = AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/{textureSet}_nor_gl_1k.jpg");
+
+            mat.SetTexture("_BaseMap", diff);
+            mat.SetTextureScale("_BaseMap", tiling);
+            mat.SetColor("_BaseColor", tint);
+            mat.SetFloat("_Metallic", 0f);
+            if (nor)
+            {
+                mat.SetTexture("_BumpMap", nor);
+                mat.EnableKeyword("_NORMALMAP");
+            }
+            EditorUtility.SetDirty(mat);
+        }
+
+        // ---------------------------------------------------------------- preview
+
+        /// <summary>
+        /// Batch-mode helper: builds the room, then renders two preview images with the lights on
+        /// (-previewDir &lt;folder&gt; on the command line). Used to check the room without a headset.
+        /// </summary>
+        public static void BuildAndPreview()
+        {
+            var prefab = Build();
+            string dir = "Temp/RoomPreview";
+            var args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+                if (args[i] == "-previewDir") dir = args[i + 1];
+            System.IO.Directory.CreateDirectory(dir);
+
+            UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+                UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
+            var room = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            foreach (var l in room.GetComponentsInChildren<Light>(true)) l.enabled = true;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.22f, 0.2f, 0.18f);
+
+            var camGo = new GameObject("PreviewCam");
+            var cam = camGo.AddComponent<Camera>();
+            cam.fieldOfView = 75f;
+            cam.nearClipPlane = 0.02f;
+            cam.backgroundColor = Color.black;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+
+            Shot(cam, new Vector3(0f, 1.6f, -1.2f), new Vector3(15f, 0f, 0f), $"{dir}/front.png");
+            Shot(cam, new Vector3(0.3f, 1.6f, 1.1f), new Vector3(15f, 200f, 0f), $"{dir}/back.png");
+            Shot(cam, new Vector3(-0.2f, 1.5f, -0.6f), new Vector3(20f, 60f, 0f), $"{dir}/right.png");
+            Shot(cam, new Vector3(0.3f, 1.5f, -0.4f), new Vector3(10f, -55f, 0f), $"{dir}/left.png");
+            Debug.Log($"[RoomBuilder] Preview images saved to {dir}");
+        }
+
+        static void Shot(Camera cam, Vector3 pos, Vector3 euler, string file)
+        {
+            cam.transform.SetPositionAndRotation(pos, Quaternion.Euler(euler));
+            var rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32);
+            var request = new UnityEngine.Rendering.RenderPipeline.StandardRequest { destination = rt };
+            if (UnityEngine.Rendering.RenderPipeline.SupportsRenderRequest(cam, request))
+                UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(cam, request);
+            else
+            {
+                cam.targetTexture = rt;
+                cam.Render();
+                cam.targetTexture = null;
+            }
+
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            tex.Apply();
+            RenderTexture.active = prev;
+            System.IO.File.WriteAllBytes(file, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            rt.Release();
         }
 
         static void EnsureFolder(string path)
