@@ -1,0 +1,322 @@
+using UnityEditor;
+using UnityEngine;
+
+namespace LightsOut.Environment.Editor
+{
+    /// <summary>
+    /// Builds the "Lights Out" room blockout as a prefab (Member B: environment).
+    /// Menu: Lights Out > Build Room Blockout Prefab.
+    ///
+    /// Layout (player stands at the origin facing +Z, inside a 3 m x 3 m room):
+    /// table in front, drawer unit on the right, high shelf on the left (ray grab),
+    /// fuse box front-left, keypad front-right, door in the front wall.
+    /// Everything the core loop needs is within about 0.85 m of the origin, so it
+    /// can be played with hands and without travel.
+    ///
+    /// Empty "...Anchor" / "...Spawn" objects mark where Member A's interactables go.
+    /// Primitive boxes are placeholders: swap them for Kenney (CC0) models later.
+    /// </summary>
+    public static class RoomBuilder
+    {
+        const string RootFolder = "Assets/_Game/Environment";
+        const string MaterialFolder = RootFolder + "/Materials";
+        const string PrefabFolder = RootFolder + "/Prefabs";
+        const string PrefabPath = PrefabFolder + "/Room_Blockout.prefab";
+
+        const float RoomHalf = 1.5f;   // room is 3 m x 3 m
+        const float RoomHeight = 2.6f;
+        const float WallThickness = 0.1f;
+        const float DoorWidth = 0.9f;
+        const float DoorHeight = 2.0f;
+
+        [MenuItem("Lights Out/Build Room Blockout Prefab")]
+        static void BuildFromMenu()
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath) != null &&
+                !EditorUtility.DisplayDialog("Rebuild room?",
+                    $"{PrefabPath} already exists. Rebuilding overwrites any manual changes to it.",
+                    "Rebuild", "Cancel"))
+                return;
+
+            var prefab = Build();
+            Selection.activeObject = prefab;
+            EditorGUIUtility.PingObject(prefab);
+        }
+
+        /// <summary>Entry point for Unity -batchmode -executeMethod.</summary>
+        public static void BuildFromCommandLine() => Build();
+
+        public static GameObject Build()
+        {
+            EnsureFolder(RootFolder);
+            EnsureFolder(MaterialFolder);
+            EnsureFolder(PrefabFolder);
+
+            var wallMat = GetOrCreateMaterial("M_Wall", new Color(0.26f, 0.29f, 0.25f), 0.15f, 0f);
+            var floorMat = GetOrCreateMaterial("M_Floor", new Color(0.20f, 0.13f, 0.09f), 0.2f, 0f);
+            var woodMat = GetOrCreateMaterial("M_Wood", new Color(0.34f, 0.21f, 0.12f), 0.25f, 0f);
+            var metalMat = GetOrCreateMaterial("M_Metal", new Color(0.33f, 0.34f, 0.36f), 0.45f, 0.6f);
+            var bulbMat = GetOrCreateMaterial("M_Bulb", new Color(1f, 0.92f, 0.75f), 0.6f, 0f, emissive: true);
+
+            var root = new GameObject("Room");
+            try
+            {
+                BuildStructure(root.transform, wallMat, floorMat);
+                BuildFurniture(root.transform, woodMat, metalMat, out var radio);
+                BuildDoor(root.transform, woodMat);
+                BuildAnchors(root.transform);
+                BuildCodeReveal(root.transform);
+                BuildAudio(root.transform, radio);
+                BuildLighting(root.transform, bulbMat);
+
+                var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+                AssetDatabase.SaveAssets();
+                Debug.Log($"[RoomBuilder] Saved {PrefabPath}");
+                return prefab;
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        // ---------------------------------------------------------------- structure
+
+        static void BuildStructure(Transform root, Material wallMat, Material floorMat)
+        {
+            var s = Group(root, "Structure");
+            float w = WallThickness, h = RoomHeight, r = RoomHalf;
+
+            StaticBox(s, "Floor", new Vector3(0, -w / 2, 0), new Vector3(2 * r, w, 2 * r), floorMat);
+            StaticBox(s, "Ceiling", new Vector3(0, h + w / 2, 0), new Vector3(2 * r, w, 2 * r), wallMat);
+            StaticBox(s, "Wall_Back", new Vector3(0, h / 2, -r - w / 2), new Vector3(2 * r + 2 * w, h, w), wallMat);
+            StaticBox(s, "Wall_Left", new Vector3(-r - w / 2, h / 2, 0), new Vector3(w, h, 2 * r), wallMat);
+            StaticBox(s, "Wall_Right", new Vector3(r + w / 2, h / 2, 0), new Vector3(w, h, 2 * r), wallMat);
+
+            // Front wall with a door opening in the middle.
+            float side = r + w - DoorWidth / 2;            // width of each side segment
+            float sideX = DoorWidth / 2 + side / 2;
+            StaticBox(s, "Wall_Front_L", new Vector3(-sideX, h / 2, r + w / 2), new Vector3(side, h, w), wallMat);
+            StaticBox(s, "Wall_Front_R", new Vector3(sideX, h / 2, r + w / 2), new Vector3(side, h, w), wallMat);
+            StaticBox(s, "Wall_Front_Header",
+                new Vector3(0, DoorHeight + (h - DoorHeight) / 2, r + w / 2),
+                new Vector3(DoorWidth, h - DoorHeight, w), wallMat);
+        }
+
+        static void BuildFurniture(Transform root, Material wood, Material metal, out Transform radio)
+        {
+            var f = Group(root, "Furniture");
+
+            // Table in front of the player (top at 0.75 m).
+            StaticBox(f, "Table_Top", new Vector3(0, 0.73f, 0.6f), new Vector3(0.9f, 0.04f, 0.45f), wood);
+            for (int i = 0; i < 4; i++)
+            {
+                float x = (i % 2 == 0 ? -1 : 1) * 0.4f;
+                float z = 0.6f + (i < 2 ? -1 : 1) * 0.18f;
+                StaticBox(f, $"Table_Leg_{i}", new Vector3(x, 0.355f, z), new Vector3(0.05f, 0.71f, 0.05f), wood);
+            }
+
+            // Drawer unit on the right; its front faces the player (-X).
+            StaticBox(f, "DrawerUnit", new Vector3(0.75f, 0.4f, 0.05f), new Vector3(0.45f, 0.8f, 0.45f), wood);
+
+            // High shelf on the left (fuse here is picked up with a ray).
+            StaticBox(f, "Shelf", new Vector3(-0.9f, 1.7f, 0.2f), new Vector3(0.3f, 0.03f, 0.7f), wood);
+            StaticBox(f, "Shelf_Post", new Vector3(-1.02f, 0.85f, 0.2f), new Vector3(0.04f, 1.7f, 0.04f), wood);
+
+            // Fuse box on a post, front-left.
+            StaticBox(f, "FuseBox_Post", new Vector3(-0.55f, 0.55f, 0.72f), new Vector3(0.1f, 1.1f, 0.1f), metal);
+            StaticBox(f, "FuseBox", new Vector3(-0.55f, 1.3f, 0.74f), new Vector3(0.4f, 0.45f, 0.15f), metal);
+
+            // Keypad on a post, front-right.
+            StaticBox(f, "Keypad_Post", new Vector3(0.45f, 0.55f, 0.76f), new Vector3(0.08f, 1.1f, 0.08f), metal);
+            StaticBox(f, "Keypad_Plate", new Vector3(0.45f, 1.2f, 0.76f), new Vector3(0.2f, 0.26f, 0.04f), metal);
+
+            // Radio on the drawer unit (positioned audio source).
+            radio = StaticBox(f, "Radio", new Vector3(0.75f, 0.875f, 0.12f), new Vector3(0.25f, 0.15f, 0.12f), metal).transform;
+        }
+
+        static void BuildDoor(Transform root, Material wood)
+        {
+            // Pivot sits on the hinge side so rotating DoorPivot around Y swings the door.
+            var pivot = new GameObject("DoorPivot").transform;
+            pivot.SetParent(root, false);
+            pivot.localPosition = new Vector3(-DoorWidth / 2, 0, RoomHalf + WallThickness / 2);
+
+            var door = Box(pivot, "Door", new Vector3(DoorWidth / 2, DoorHeight / 2, 0),
+                new Vector3(DoorWidth - 0.02f, DoorHeight - 0.01f, 0.05f), wood);
+            door.isStatic = false; // the door moves, so it is not static
+        }
+
+        static void BuildAnchors(Transform root)
+        {
+            // Empty markers for Member A's interactables. Forward (+Z) points the way the item faces.
+            var a = Group(root, "Anchors");
+            var facePlayer = Quaternion.Euler(0, 180, 0);
+            Anchor(a, "PlayerStart", Vector3.zero, Quaternion.identity);
+            Anchor(a, "FlashlightSpawn", new Vector3(-0.25f, 0.76f, 0.55f), Quaternion.identity);
+            Anchor(a, "FuseSpawn_Table", new Vector3(0.25f, 0.76f, 0.6f), Quaternion.identity);
+            Anchor(a, "FuseSpawn_Drawer", new Vector3(0.62f, 0.62f, 0.05f), Quaternion.identity);
+            Anchor(a, "FuseSpawn_Shelf", new Vector3(-0.9f, 1.74f, 0.2f), Quaternion.identity);
+            Anchor(a, "DrawerAnchor", new Vector3(0.52f, 0.62f, 0.05f), Quaternion.Euler(0, -90, 0));
+            Anchor(a, "FuseBoxAnchor", new Vector3(-0.55f, 1.3f, 0.66f), facePlayer);
+            Anchor(a, "BreakerAnchor", new Vector3(-0.55f, 0.98f, 0.66f), facePlayer);
+            Anchor(a, "KeypadAnchor", new Vector3(0.45f, 1.2f, 0.73f), facePlayer);
+        }
+
+        static void BuildCodeReveal(Transform root)
+        {
+            // Add a "TextMeshPro - Text" child here with the door code (see Environment/README.md).
+            var go = new GameObject("DoorCodeReveal");
+            go.transform.SetParent(root, false);
+            go.transform.localPosition = new Vector3(-0.9f, 1.5f, RoomHalf - 0.01f);
+            go.AddComponent<FlashlightReveal>();
+        }
+
+        static void BuildAudio(Transform root, Transform radio)
+        {
+            var a = Group(root, "Audio");
+
+            var ambient = AudioObject(a, "Ambient", new Vector3(0, 1.5f, 0));
+            Configure(ambient, positional: false, SpatialAudioEmitter.PlayMode.Loop, 0.35f, 1f, 10f);
+
+            var whisper = AudioObject(a, "Whisper_Behind", new Vector3(0.2f, 1.6f, -1.3f));
+            Configure(whisper, positional: true, SpatialAudioEmitter.PlayMode.RandomInterval, 0.7f, 0.3f, 5f);
+
+            var creak = AudioObject(a, "DoorCreak", new Vector3(0, 1.0f, RoomHalf - 0.05f));
+            Configure(creak, positional: true, SpatialAudioEmitter.PlayMode.Manual, 0.9f, 0.5f, 8f);
+
+            var radioAudio = AudioObject(radio, "RadioAudio", Vector3.zero);
+            Configure(radioAudio, positional: true, SpatialAudioEmitter.PlayMode.Loop, 0.5f, 0.3f, 4f);
+        }
+
+        static void BuildLighting(Transform root, Material bulbMat)
+        {
+            var l = Group(root, "Lighting");
+
+            var bulb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            bulb.name = "CeilingBulb";
+            bulb.transform.SetParent(l, false);
+            bulb.transform.localPosition = new Vector3(0, RoomHeight - 0.15f, 0.3f);
+            bulb.transform.localScale = Vector3.one * 0.12f;
+            Object.DestroyImmediate(bulb.GetComponent<Collider>());
+            var bulbRenderer = bulb.GetComponent<Renderer>();
+            bulbRenderer.sharedMaterial = bulbMat;
+
+            var lightGo = new GameObject("CeilingLight");
+            lightGo.transform.SetParent(l, false);
+            lightGo.transform.localPosition = new Vector3(0, RoomHeight - 0.25f, 0.3f);
+            var light = lightGo.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.range = 4.5f;
+            light.intensity = 1.5f;
+            light.color = new Color(1f, 0.85f, 0.65f);
+            light.shadows = LightShadows.None;   // no realtime shadows: cheaper on Quest
+            light.lightmapBakeType = LightmapBakeType.Realtime; // it is switched on at runtime
+            light.enabled = false;
+
+            var controller = root.gameObject.AddComponent<RoomLightingController>();
+            var so = new SerializedObject(controller);
+            SetArray(so.FindProperty("roomLights"), light);
+            SetArray(so.FindProperty("emissiveRenderers"), bulbRenderer);
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // ---------------------------------------------------------------- helpers
+
+        static Transform Group(Transform parent, string name)
+        {
+            var t = new GameObject(name).transform;
+            t.SetParent(parent, false);
+            return t;
+        }
+
+        static GameObject Box(Transform parent, string name, Vector3 pos, Vector3 size, Material mat)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            go.transform.localScale = size;
+            go.GetComponent<Renderer>().sharedMaterial = mat;
+            return go;
+        }
+
+        static GameObject StaticBox(Transform parent, string name, Vector3 pos, Vector3 size, Material mat)
+        {
+            var go = Box(parent, name, pos, size, mat);
+            GameObjectUtility.SetStaticEditorFlags(go,
+                StaticEditorFlags.BatchingStatic | StaticEditorFlags.ContributeGI |
+                StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic |
+                StaticEditorFlags.ReflectionProbeStatic);
+            return go;
+        }
+
+        static void Anchor(Transform parent, string name, Vector3 pos, Quaternion rot)
+        {
+            var t = new GameObject(name).transform;
+            t.SetParent(parent, false);
+            t.localPosition = pos;
+            t.localRotation = rot;
+        }
+
+        static SpatialAudioEmitter AudioObject(Transform parent, string name, Vector3 pos)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            go.AddComponent<AudioSource>().playOnAwake = false;
+            return go.AddComponent<SpatialAudioEmitter>();
+        }
+
+        static void Configure(SpatialAudioEmitter emitter, bool positional, SpatialAudioEmitter.PlayMode mode,
+            float volume, float minDistance, float maxDistance)
+        {
+            var so = new SerializedObject(emitter);
+            so.FindProperty("positional").boolValue = positional;
+            so.FindProperty("playMode").enumValueIndex = (int)mode;
+            so.FindProperty("volume").floatValue = volume;
+            so.FindProperty("minDistance").floatValue = minDistance;
+            so.FindProperty("maxDistance").floatValue = maxDistance;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void SetArray(SerializedProperty array, Object value)
+        {
+            array.arraySize = 1;
+            array.GetArrayElementAtIndex(0).objectReferenceValue = value;
+        }
+
+        static Material GetOrCreateMaterial(string name, Color color, float smoothness, float metallic,
+            bool emissive = false)
+        {
+            string path = $"{MaterialFolder}/{name}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat != null) return mat; // keep any tweaks made in the editor
+
+            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            mat = new Material(shader) { name = name };
+            mat.SetColor("_BaseColor", color);
+            mat.SetFloat("_Smoothness", smoothness);
+            mat.SetFloat("_Metallic", metallic);
+            mat.enableInstancing = true;
+            if (emissive)
+            {
+                // Emission starts black; RoomLightingController raises it when the power comes on.
+                mat.EnableKeyword("_EMISSION");
+                mat.SetColor("_EmissionColor", Color.black);
+                mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            }
+            AssetDatabase.CreateAsset(mat, path);
+            return mat;
+        }
+
+        static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path)) return;
+            int slash = path.LastIndexOf('/');
+            string parent = path.Substring(0, slash);
+            EnsureFolder(parent);
+            AssetDatabase.CreateFolder(parent, path.Substring(slash + 1));
+        }
+    }
+}
