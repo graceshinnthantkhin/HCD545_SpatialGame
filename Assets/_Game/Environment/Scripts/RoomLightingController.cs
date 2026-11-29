@@ -22,14 +22,19 @@ namespace LightsOut.Environment
         [SerializeField, ColorUsage(false, true)] Color emissionOn = new Color(3f, 2.5f, 1.8f);
 
         [Header("Ambient light")]
-        [SerializeField] Color darkAmbient = new Color(0.015f, 0.015f, 0.025f);
-        [SerializeField] Color litAmbient = new Color(0.22f, 0.2f, 0.18f);
+        [SerializeField] Color darkAmbient = new Color(0.03f, 0.03f, 0.04f);
+        [SerializeField] Color litAmbient = new Color(0.08f, 0.075f, 0.07f);
 
         [Header("Power-up effect")]
         [SerializeField] bool startLit;
         [SerializeField, Min(0f)] float fadeDuration = 1.2f;
         [SerializeField] bool flickerOnPowerUp = true;
         [SerializeField] AudioSource powerOnSound;
+
+        [Header("Creepy flicker after power-up")]
+        [SerializeField] bool flickerWhileLit = true;
+        [SerializeField] Vector2 flickerInterval = new Vector2(4f, 12f);
+        [SerializeField] AudioSource flickerSound;
 
         public UnityEvent onLightsOn;
         public UnityEvent onLightsOff;
@@ -94,6 +99,28 @@ namespace LightsOut.Environment
             }
             Apply(to);
             _transition = null;
+
+            if (on && flickerWhileLit) _transition = StartCoroutine(FlickerWhileLit());
+        }
+
+        /// <summary>Every few seconds the bulb stutters, as if the old wiring is failing.</summary>
+        IEnumerator FlickerWhileLit()
+        {
+            while (IsLit)
+            {
+                yield return new WaitForSeconds(Random.Range(flickerInterval.x, flickerInterval.y));
+                if (!IsLit) yield break;
+                if (flickerSound) flickerSound.Play();
+                int stutters = Random.Range(2, 6);
+                for (int i = 0; i < stutters; i++)
+                {
+                    Apply(Random.Range(0f, 0.4f));
+                    yield return new WaitForSeconds(Random.Range(0.03f, 0.1f));
+                    Apply(Random.Range(0.7f, 1f));
+                    yield return new WaitForSeconds(Random.Range(0.03f, 0.15f));
+                }
+                Apply(1f);
+            }
         }
 
         void Apply(float level)

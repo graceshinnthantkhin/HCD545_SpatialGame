@@ -79,6 +79,7 @@ namespace LightsOut.Environment.Editor
                 BuildAudio(root.transform, radio);
                 BuildLighting(root.transform, bulbMat);
                 RoomDresser.Dress(root.transform);
+                BuildAtmosphere(root.transform);
 
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
                 AssetDatabase.SaveAssets();
@@ -232,6 +233,53 @@ namespace LightsOut.Environment.Editor
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        /// <summary>
+        /// Fog plus a global post-processing volume for a found-footage horror look:
+        /// desaturated, slightly green, high contrast, dark vignette and film grain.
+        /// The camera needs Post Processing ticked (Member A's XR camera) for the volume to show.
+        /// </summary>
+        static void BuildAtmosphere(Transform root)
+        {
+            root.gameObject.AddComponent<RoomAtmosphere>();
+
+            string path = $"{RootFolder}/Settings/Room_HorrorPostFX.asset";
+            EnsureFolder($"{RootFolder}/Settings");
+            var profile = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.VolumeProfile>(path);
+            if (profile == null)
+            {
+                profile = ScriptableObject.CreateInstance<UnityEngine.Rendering.VolumeProfile>();
+                AssetDatabase.CreateAsset(profile, path);
+
+                var tone = profile.Add<UnityEngine.Rendering.Universal.Tonemapping>(true);
+                tone.mode.Override(UnityEngine.Rendering.Universal.TonemappingMode.ACES);
+
+                var color = profile.Add<UnityEngine.Rendering.Universal.ColorAdjustments>(true);
+                color.postExposure.Override(0.3f);
+                color.contrast.Override(20f);
+                color.saturation.Override(-40f);
+                color.colorFilter.Override(new Color(0.92f, 1f, 0.95f));
+
+                var vignette = profile.Add<UnityEngine.Rendering.Universal.Vignette>(true);
+                vignette.intensity.Override(0.42f);
+                vignette.smoothness.Override(0.55f);
+
+                var grain = profile.Add<UnityEngine.Rendering.Universal.FilmGrain>(true);
+                grain.type.Override(UnityEngine.Rendering.Universal.FilmGrainLookup.Medium3);
+                grain.intensity.Override(0.35f);
+
+                foreach (var component in profile.components)
+                    AssetDatabase.AddObjectToAsset(component, profile);
+                AssetDatabase.SaveAssets();
+            }
+
+            var go = new GameObject("HorrorPostFX");
+            go.transform.SetParent(root, false);
+            var volume = go.AddComponent<UnityEngine.Rendering.Volume>();
+            volume.isGlobal = true;
+            volume.priority = 10;
+            volume.sharedProfile = profile;
+        }
+
         // ---------------------------------------------------------------- helpers
 
         static Transform Group(Transform parent, string name)
@@ -359,21 +407,52 @@ namespace LightsOut.Environment.Editor
             UnityEditor.SceneManagement.EditorSceneManager.NewScene(
                 UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
             var room = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-            foreach (var l in room.GetComponentsInChildren<Light>(true)) l.enabled = true;
+            room.GetComponent<RoomAtmosphere>().Apply();
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.22f, 0.2f, 0.18f);
+            var roomLights = System.Array.FindAll(room.GetComponentsInChildren<Light>(true), l => l.type != LightType.Spot);
 
             var camGo = new GameObject("PreviewCam");
             var cam = camGo.AddComponent<Camera>();
-            cam.fieldOfView = 75f;
+            cam.fieldOfView = 80f;
             cam.nearClipPlane = 0.02f;
-            cam.backgroundColor = Color.black;
+            cam.backgroundColor = RenderSettings.fogColor;
             cam.clearFlags = CameraClearFlags.SolidColor;
+            UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(cam).renderPostProcessing = true;
 
-            Shot(cam, new Vector3(0f, 1.6f, -1.2f), new Vector3(15f, 0f, 0f), $"{dir}/front.png");
-            Shot(cam, new Vector3(0.3f, 1.6f, 1.1f), new Vector3(15f, 200f, 0f), $"{dir}/back.png");
-            Shot(cam, new Vector3(-0.2f, 1.5f, -0.6f), new Vector3(20f, 60f, 0f), $"{dir}/right.png");
-            Shot(cam, new Vector3(0.3f, 1.5f, -0.4f), new Vector3(10f, -55f, 0f), $"{dir}/left.png");
+            // Stand-in flashlight held a little below and right of the eyes, with shadows.
+            var torchGo = new GameObject("PreviewFlashlight");
+            torchGo.transform.SetParent(camGo.transform, false);
+            torchGo.transform.localPosition = new Vector3(0.18f, -0.25f, 0.1f);
+            torchGo.transform.localRotation = Quaternion.Euler(-4f, -6f, 0f);
+            var torch = torchGo.AddComponent<Light>();
+            torch.type = LightType.Spot;
+            torch.range = 8f;
+            torch.spotAngle = 48f;
+            torch.innerSpotAngle = 18f;
+            torch.intensity = 12f;
+            torch.color = new Color(1f, 0.93f, 0.8f);
+            torch.shadows = LightShadows.Soft;
+
+            (Vector3 pos, Vector3 rot, string name)[] views =
+            {
+                (new Vector3(0f, 1.6f, -0.9f), new Vector3(12f, 0f, 0f), "front"),
+                (new Vector3(0.3f, 1.6f, 1.0f), new Vector3(12f, 200f, 0f), "back"),
+                (new Vector3(-0.2f, 1.5f, -0.6f), new Vector3(18f, 60f, 0f), "right"),
+                (new Vector3(0.3f, 1.5f, -0.4f), new Vector3(8f, -55f, 0f), "left"),
+            };
+
+            // Power off: the real start of the game, only the flashlight.
+            foreach (var l in roomLights) l.enabled = false;
+            torch.enabled = true;
+            RenderSettings.ambientLight = new Color(0.03f, 0.03f, 0.04f);
+            foreach (var v in views) Shot(cam, v.pos, v.rot, $"{dir}/dark_{v.name}.png");
+
+            // Power on: dim, flickering bulb.
+            foreach (var l in roomLights) { l.enabled = true; l.intensity = 1.2f; }
+            torch.enabled = false;
+            RenderSettings.ambientLight = new Color(0.08f, 0.075f, 0.07f);
+            Shot(cam, views[0].pos, views[0].rot, $"{dir}/lit_front.png");
+            Shot(cam, views[1].pos, views[1].rot, $"{dir}/lit_back.png");
             Debug.Log($"[RoomBuilder] Preview images saved to {dir}");
         }
 

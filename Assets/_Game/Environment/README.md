@@ -37,6 +37,13 @@ Empty objects under `Room/Anchors` mark where interactables go (their blue Z axi
 | `FlashlightReveal` | On `DoorCodeReveal`. Writing is visible only inside the flashlight beam (less when the torch is dim). | B adds the text |
 | `SpatialAudioEmitter` | Sets up an AudioSource: 3D positioned or 2D ambient; Loop, RandomInterval or Manual. | B on all sounds; A on each fuse (hum) |
 
+## Horror atmosphere (needed in VRMainScene, Member A)
+
+- **Post-processing:** on the XR Origin's camera, tick **Rendering → Post Processing**. The `Room/HorrorPostFX` volume then adds the dark, desaturated look, vignette and film grain.
+- **Fog in builds:** `RoomAtmosphere` turns fog on at runtime, but Unity strips fog shaders from builds unless the scene uses fog. In VRMainScene, open **Window → Rendering → Lighting → Environment** and tick **Fog** (Exponential, density 0.16, colour near black).
+- **Flashlight:** Spot Light, Intensity about 12, Range 8, Spot Angle 48, Inner 18, warm white, **Shadows: Soft** (the only shadowed light in the game), plus the `FlashlightBeam` component.
+- After the power comes on, the ceiling bulb flickers every few seconds (`RoomLightingController → Flicker While Lit`). Drag a buzz/flicker sound into its **Flicker Sound** slot.
+
 ## To do in the editor
 
 1. **Door code:** select `DoorCodeReveal`, add *3D Object → Text - TextMeshPro* as a child (import TMP Essentials if asked), type the code agreed with Member A, font size about 1.5–2, colour pale red or white.

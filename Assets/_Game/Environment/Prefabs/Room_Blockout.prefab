@@ -1,5 +1,54 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &299152101776355348
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8625383347519742612}
+  - component: {fileID: 2487518711948940546}
+  m_Layer: 0
+  m_Name: HorrorPostFX
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8625383347519742612
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 299152101776355348}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5357679044128787911}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2487518711948940546
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 299152101776355348}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_IsGlobal: 1
+  priority: 10
+  blendDistance: 0
+  weight: 1
+  sharedProfile: {fileID: 11400000, guid: cfc65733faeff354c8b6a776413f065d, type: 2}
 --- !u!1 &698462700417689345
 GameObject:
   m_ObjectHideFlags: 0
@@ -2719,6 +2768,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5357679044128787911}
   - component: {fileID: 5510508717075836446}
+  - component: {fileID: 1761186194614767441}
   m_Layer: 0
   m_Name: Room_Blockout
   m_TagString: Untagged
@@ -2746,6 +2796,7 @@ Transform:
   - {fileID: 9097249398402516312}
   - {fileID: 2415689688713715538}
   - {fileID: 2989974482842514779}
+  - {fileID: 8625383347519742612}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &5510508717075836446
@@ -2765,18 +2816,36 @@ MonoBehaviour:
   emissiveRenderers:
   - {fileID: 2261496603644239781}
   emissionOn: {r: 3, g: 2.5, b: 1.8, a: 1}
-  darkAmbient: {r: 0.015, g: 0.015, b: 0.025, a: 1}
-  litAmbient: {r: 0.22, g: 0.2, b: 0.18, a: 1}
+  darkAmbient: {r: 0.03, g: 0.03, b: 0.04, a: 1}
+  litAmbient: {r: 0.08, g: 0.075, b: 0.07, a: 1}
   startLit: 0
   fadeDuration: 1.2
   flickerOnPowerUp: 1
   powerOnSound: {fileID: 0}
+  flickerWhileLit: 1
+  flickerInterval: {x: 4, y: 12}
+  flickerSound: {fileID: 0}
   onLightsOn:
     m_PersistentCalls:
       m_Calls: []
   onLightsOff:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1761186194614767441
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6816448978719331249}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e74f3c3209b38df498e7476ab2f4240c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LightsOut.Environment.RoomAtmosphere
+  fog: 1
+  fogColor: {r: 0.015, g: 0.016, b: 0.02, a: 1}
+  fogDensity: 0.16
 --- !u!1 &7326836924356963363
 GameObject:
   m_ObjectHideFlags: 0
