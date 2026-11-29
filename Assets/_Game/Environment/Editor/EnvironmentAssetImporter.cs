@@ -39,6 +39,7 @@ namespace LightsOut.Environment.Editor
             importer.animationType = ModelImporterAnimationType.None;
             importer.meshCompression = ModelImporterMeshCompression.Medium;
             importer.isReadable = false;
+            importer.generateSecondaryUV = true; // lightmap UVs for baked lighting
         }
     }
 }

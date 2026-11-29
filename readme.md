@@ -33,6 +33,14 @@ List every asset that ends up in the project (models, textures, sounds, music, f
 | Poly Haven: hanging_industrial_lamp | https://polyhaven.com/a/hanging_industrial_lamp | CC0 (public domain) | Ceiling lamp |
 | Poly Haven: cassette_player | https://polyhaven.com/a/cassette_player | CC0 (public domain) | Radio |
 | Poly Haven: hanging_picture_frame_01 | https://polyhaven.com/a/hanging_picture_frame_01 | CC0 (public domain) | Wall picture |
+| Poly Haven: Television_01 | https://polyhaven.com/a/Television_01 | CC0 (public domain) | Old TV (clutter) |
+| Poly Haven: wooden_crate_01 | https://polyhaven.com/a/wooden_crate_01 | CC0 (public domain) | Crate (clutter) |
+| Poly Haven: wooden_crate_02 | https://polyhaven.com/a/wooden_crate_02 | CC0 (public domain) | Crate (clutter) |
+| Poly Haven: wooden_bucket_01 | https://polyhaven.com/a/wooden_bucket_01 | CC0 (public domain) | Bucket (clutter) |
+| Poly Haven: wooden_candlestick | https://polyhaven.com/a/wooden_candlestick | CC0 (public domain) | Candlestick (clutter) |
+| Poly Haven: wall_clock | https://polyhaven.com/a/wall_clock | CC0 (public domain) | Stopped wall clock |
+| Poly Haven: can_rusted | https://polyhaven.com/a/can_rusted | CC0 (public domain) | Rusted can (clutter) |
+| Poly Haven: russian_food_cans_01 | https://polyhaven.com/a/russian_food_cans_01 | CC0 (public domain) | Food cans (clutter) |
 | Poly Haven: decrepit_wallpaper (texture) | https://polyhaven.com/a/decrepit_wallpaper | CC0 (public domain) | Walls |
 | Poly Haven: dark_wooden_planks (texture) | https://polyhaven.com/a/dark_wooden_planks | CC0 (public domain) | Floor |
 | Poly Haven: damaged_plaster (texture) | https://polyhaven.com/a/damaged_plaster | CC0 (public domain) | Ceiling |

@@ -114,6 +114,43 @@ namespace LightsOut.Environment.Editor
             StaticBox(s, "Wall_Front_Header",
                 new Vector3(0, DoorHeight + (h - DoorHeight) / 2, r + w / 2),
                 new Vector3(DoorWidth, h - DoorHeight, w), wallMat);
+
+            BuildTrim(s);
+        }
+
+        /// <summary>
+        /// Architectural details that stop the room looking like a box: skirting boards,
+        /// a door frame and two ceiling beams resting on the pillars.
+        /// </summary>
+        static void BuildTrim(Transform s)
+        {
+            var trimMat = GetOrCreateMaterial("M_Trim", new Color(0.18f, 0.12f, 0.08f), 0.2f, 0f);
+            ApplySurface(trimMat, "distressed_painted_planks", new Vector2(2f, 0.2f), new Color(0.45f, 0.4f, 0.36f));
+            var beamMat = AssetDatabase.LoadAssetAtPath<Material>($"{MaterialFolder}/M_Beam.mat") ?? trimMat;
+
+            float r = RoomHalf, bh = 0.12f, bd = 0.02f;
+            var t = Group(s, "Trim");
+
+            // Skirting boards along the bottom of each wall (front wall split around the door).
+            StaticBox(t, "Skirting_Back", new Vector3(0, bh / 2, -r + bd / 2), new Vector3(2 * r, bh, bd), trimMat);
+            StaticBox(t, "Skirting_Left", new Vector3(-r + bd / 2, bh / 2, 0), new Vector3(bd, bh, 2 * r), trimMat);
+            StaticBox(t, "Skirting_Right", new Vector3(r - bd / 2, bh / 2, 0), new Vector3(bd, bh, 2 * r), trimMat);
+            float side = r - DoorWidth / 2 - 0.08f;
+            StaticBox(t, "Skirting_Front_L", new Vector3(-(r - side / 2), bh / 2, r - bd / 2), new Vector3(side, bh, bd), trimMat);
+            StaticBox(t, "Skirting_Front_R", new Vector3(r - side / 2, bh / 2, r - bd / 2), new Vector3(side, bh, bd), trimMat);
+
+            // Door frame (casing) around the opening.
+            float cw = 0.08f, cd = 0.03f;
+            StaticBox(t, "DoorFrame_L", new Vector3(-(DoorWidth / 2 + cw / 2), (DoorHeight + cw) / 2, r - cd / 2),
+                new Vector3(cw, DoorHeight + cw, cd), trimMat);
+            StaticBox(t, "DoorFrame_R", new Vector3(DoorWidth / 2 + cw / 2, (DoorHeight + cw) / 2, r - cd / 2),
+                new Vector3(cw, DoorHeight + cw, cd), trimMat);
+            StaticBox(t, "DoorFrame_Top", new Vector3(0, DoorHeight + cw / 2, r - cd / 2),
+                new Vector3(DoorWidth + 2 * cw, cw, cd), trimMat);
+
+            // Ceiling beams; the front one rests on the fuse-box and keypad pillars.
+            StaticBox(t, "CeilingBeam_Front", new Vector3(0, RoomHeight - 0.09f, 0.86f), new Vector3(2 * r, 0.18f, 0.15f), beamMat);
+            StaticBox(t, "CeilingBeam_Back", new Vector3(0, RoomHeight - 0.09f, -0.6f), new Vector3(2 * r, 0.18f, 0.15f), beamMat);
         }
 
         static void BuildFurniture(Transform root, Material wood, Material metal, Material beam, out Transform radio)
@@ -456,6 +493,88 @@ namespace LightsOut.Environment.Editor
             Shot(cam, views[0].pos, views[0].rot, $"{dir}/lit_front.png");
             Shot(cam, views[1].pos, views[1].rot, $"{dir}/lit_back.png");
             Debug.Log($"[RoomBuilder] Preview images saved to {dir}");
+        }
+
+        /// <summary>
+        /// Batch-mode helper: rebuilds the room, bakes lighting (bounce light, ambient occlusion,
+        /// moonlight shadows) into the Environment Test scene, then renders previews from it.
+        /// Member A repeats the bake in VRMainScene with the same settings asset.
+        /// </summary>
+        public static void BakeTestSceneAndPreview()
+        {
+            // Re-import the models so they get lightmap UVs.
+            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { $"{RootFolder}/Models" }))
+                AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(guid), ImportAssetOptions.ForceUpdate);
+
+            Build();
+            EnvironmentTestScene.Open();
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene();
+
+            string settingsPath = $"{RootFolder}/Settings/Room_Lighting.lighting";
+            var settings = AssetDatabase.LoadAssetAtPath<LightingSettings>(settingsPath);
+            if (settings == null)
+            {
+                settings = new LightingSettings
+                {
+                    bakedGI = true,
+                    realtimeGI = false,
+                    lightmapper = LightingSettings.Lightmapper.ProgressiveGPU,
+                    lightmapResolution = 14f,   // texels per metre: small room, keeps lightmaps tiny for Quest
+                    lightmapPadding = 2,
+                    lightmapMaxSize = 1024,
+                    directSampleCount = 32,
+                    indirectSampleCount = 256,
+                    maxBounces = 2,
+                    ao = true,
+                    aoMaxDistance = 0.6f,
+                    mixedBakeMode = MixedLightingMode.IndirectOnly,
+                    lightmapCompression = LightmapCompression.NormalQuality,
+                };
+                AssetDatabase.CreateAsset(settings, settingsPath);
+            }
+            UnityEditor.Lightmapping.lightingSettings = settings;
+
+            // Moonlight is fully baked here: its streaks cost nothing at runtime.
+            foreach (var l in Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (l.name == "MoonLight") l.lightmapBakeType = LightmapBakeType.Baked;
+
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.03f, 0.03f, 0.04f);
+            Object.FindAnyObjectByType<RoomAtmosphere>()?.Apply();
+
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            bool ok = UnityEditor.Lightmapping.Bake();
+            Debug.Log($"[RoomBuilder] Bake {(ok ? "finished" : "FAILED")} in {timer.Elapsed.TotalSeconds:0}s");
+            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+
+            // Previews from the baked scene.
+            string dir = "Temp/RoomPreview";
+            var args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+                if (args[i] == "-previewDir") dir = args[i + 1];
+            System.IO.Directory.CreateDirectory(dir);
+
+            var cam = Camera.main;
+            var torch = cam.GetComponentInChildren<Light>();
+            var roomLights = System.Array.FindAll(Object.FindObjectsByType<Light>(FindObjectsSortMode.None),
+                l => l.name == "CeilingLight");
+            foreach (var ps in Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None)) ps.Simulate(10f, true, true);
+
+            (Vector3 pos, Vector3 rot, string name)[] views =
+            {
+                (new Vector3(0f, 1.6f, -0.9f), new Vector3(12f, 0f, 0f), "front"),
+                (new Vector3(0.3f, 1.6f, 1.0f), new Vector3(12f, 200f, 0f), "back"),
+                (new Vector3(-0.2f, 1.5f, -0.6f), new Vector3(18f, 60f, 0f), "right"),
+                (new Vector3(0.3f, 1.5f, -0.4f), new Vector3(8f, -55f, 0f), "left"),
+            };
+            foreach (var l in roomLights) l.enabled = false;
+            torch.enabled = true;
+            foreach (var v in views) Shot(cam, v.pos, v.rot, $"{dir}/baked_dark_{v.name}.png");
+
+            foreach (var l in roomLights) { l.enabled = true; l.intensity = 1.2f; }
+            torch.enabled = false;
+            foreach (var v in views) Shot(cam, v.pos, v.rot, $"{dir}/baked_lit_{v.name}.png");
+            Debug.Log($"[RoomBuilder] Baked preview images saved to {dir}");
         }
 
         static void Shot(Camera cam, Vector3 pos, Vector3 euler, string file)

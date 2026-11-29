@@ -25,6 +25,21 @@ namespace LightsOut.Environment.Editor
             AddScratches(room);
             AddHintNote(room);
             AddSoundEvents(room);
+            AddLightProbes(room);
+        }
+
+        /// <summary>Light probes so moving things (fuses, flashlight, hands, the chair) get the baked light too.</summary>
+        static void AddLightProbes(Transform room)
+        {
+            var go = new GameObject("LightProbes");
+            go.transform.SetParent(room, false);
+            var group = go.AddComponent<LightProbeGroup>();
+            var positions = new System.Collections.Generic.List<Vector3>();
+            foreach (float x in new[] { -1.2f, 0f, 1.2f })
+            foreach (float y in new[] { 0.3f, 1.3f, 2.3f })
+            foreach (float z in new[] { -1.2f, 0f, 1.2f })
+                positions.Add(new Vector3(x, y, z));
+            group.probePositions = positions.ToArray();
         }
 
         // ------------------------------------------------------------ chair
@@ -226,7 +241,7 @@ namespace LightsOut.Environment.Editor
             tmp.fontStyle = FontStyles.Bold | FontStyles.Italic;
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.color = new Color(0.5f, 0.03f, 0.02f, 0.95f);
-            tmp.enableWordWrapping = false;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
             tmp.rectTransform.sizeDelta = area;
             return tmp;
         }
