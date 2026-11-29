@@ -58,21 +58,28 @@ namespace LightsOut.Environment.Editor
             var cam = new GameObject("Main Camera") { tag = "MainCamera" };
             cam.transform.position = new Vector3(0f, 1.6f, -0.2f);
             cam.transform.rotation = Quaternion.Euler(15f, 0f, 0f);
-            cam.AddComponent<Camera>().nearClipPlane = 0.05f;
+            var camera = cam.AddComponent<Camera>();
+            camera.nearClipPlane = 0.05f;
+            camera.fieldOfView = 80f;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Color.black;
+            UnityEngine.Rendering.Universal.CameraExtensions
+                .GetUniversalAdditionalCameraData(camera).renderPostProcessing = true; // horror post-FX
             cam.AddComponent<AudioListener>();
 
-            // Stand-in flashlight that follows the camera.
+            // Stand-in flashlight that follows the camera (same settings as recommended for the real one).
             var torch = new GameObject("TestFlashlight");
             torch.transform.SetParent(cam.transform, false);
-            torch.transform.localPosition = new Vector3(0.15f, -0.15f, 0f);
+            torch.transform.localPosition = new Vector3(0.18f, -0.25f, 0.1f);
+            torch.transform.localRotation = Quaternion.Euler(-4f, -6f, 0f);
             var light = torch.AddComponent<Light>();
             light.type = LightType.Spot;
-            light.range = 6f;
-            light.spotAngle = 40f;
-            light.innerSpotAngle = 20f;
-            light.intensity = 2f;
-            light.color = new Color(1f, 0.95f, 0.85f);
-            light.shadows = LightShadows.None;
+            light.range = 8f;
+            light.spotAngle = 48f;
+            light.innerSpotAngle = 18f;
+            light.intensity = 12f;
+            light.color = new Color(1f, 0.93f, 0.8f);
+            light.shadows = LightShadows.Soft;
             torch.AddComponent<FlashlightBeam>();
 
             var tester = cam.AddComponent<DesktopRoomTester>();

@@ -18,7 +18,7 @@ namespace LightsOut.Environment.Editor
     /// </summary>
     public static class RoomBuilder
     {
-        const string RootFolder = "Assets/_Game/Environment";
+        internal const string RootFolder = "Assets/_Game/Environment";
         const string MaterialFolder = RootFolder + "/Materials";
         const string PrefabFolder = RootFolder + "/Prefabs";
         const string PrefabPath = PrefabFolder + "/Room_Blockout.prefab";
@@ -80,6 +80,7 @@ namespace LightsOut.Environment.Editor
                 BuildLighting(root.transform, bulbMat);
                 RoomDresser.Dress(root.transform);
                 BuildAtmosphere(root.transform);
+                RoomHorrorDetails.Add(root.transform);
 
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
                 AssetDatabase.SaveAssets();
@@ -180,7 +181,7 @@ namespace LightsOut.Environment.Editor
             // Add a "TextMeshPro - Text" child here with the door code (see Environment/README.md).
             var go = new GameObject("DoorCodeReveal");
             go.transform.SetParent(root, false);
-            go.transform.localPosition = new Vector3(-0.9f, 1.5f, RoomHalf - 0.01f);
+            go.transform.localPosition = new Vector3(0f, 2.28f, RoomHalf - 0.01f); // above the door
             go.AddComponent<FlashlightReveal>();
         }
 
@@ -282,14 +283,14 @@ namespace LightsOut.Environment.Editor
 
         // ---------------------------------------------------------------- helpers
 
-        static Transform Group(Transform parent, string name)
+        internal static Transform Group(Transform parent, string name)
         {
             var t = new GameObject(name).transform;
             t.SetParent(parent, false);
             return t;
         }
 
-        static GameObject Box(Transform parent, string name, Vector3 pos, Vector3 size, Material mat)
+        internal static GameObject Box(Transform parent, string name, Vector3 pos, Vector3 size, Material mat)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
@@ -300,7 +301,7 @@ namespace LightsOut.Environment.Editor
             return go;
         }
 
-        static GameObject StaticBox(Transform parent, string name, Vector3 pos, Vector3 size, Material mat)
+        internal static GameObject StaticBox(Transform parent, string name, Vector3 pos, Vector3 size, Material mat)
         {
             var go = Box(parent, name, pos, size, mat);
             GameObjectUtility.SetStaticEditorFlags(go,
@@ -318,7 +319,7 @@ namespace LightsOut.Environment.Editor
             t.localRotation = rot;
         }
 
-        static SpatialAudioEmitter AudioObject(Transform parent, string name, Vector3 pos)
+        internal static SpatialAudioEmitter AudioObject(Transform parent, string name, Vector3 pos)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -327,7 +328,7 @@ namespace LightsOut.Environment.Editor
             return go.AddComponent<SpatialAudioEmitter>();
         }
 
-        static void Configure(SpatialAudioEmitter emitter, bool positional, SpatialAudioEmitter.PlayMode mode,
+        internal static void Configure(SpatialAudioEmitter emitter, bool positional, SpatialAudioEmitter.PlayMode mode,
             float volume, float minDistance, float maxDistance)
         {
             var so = new SerializedObject(emitter);
@@ -345,7 +346,7 @@ namespace LightsOut.Environment.Editor
             array.GetArrayElementAtIndex(0).objectReferenceValue = value;
         }
 
-        static Material GetOrCreateMaterial(string name, Color color, float smoothness, float metallic,
+        internal static Material GetOrCreateMaterial(string name, Color color, float smoothness, float metallic,
             bool emissive = false)
         {
             string path = $"{MaterialFolder}/{name}.mat";
@@ -370,7 +371,7 @@ namespace LightsOut.Environment.Editor
         }
 
         /// <summary>Puts a Poly Haven texture set (base colour + normal map) on a material, if present.</summary>
-        static void ApplySurface(Material mat, string textureSet, Vector2 tiling, Color tint)
+        internal static void ApplySurface(Material mat, string textureSet, Vector2 tiling, Color tint)
         {
             string dir = $"{RootFolder}/Textures/{textureSet}";
             var diff = AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/{textureSet}_diff_1k.jpg");
@@ -408,6 +409,7 @@ namespace LightsOut.Environment.Editor
                 UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
             var room = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             room.GetComponent<RoomAtmosphere>().Apply();
+            foreach (var ps in room.GetComponentsInChildren<ParticleSystem>()) ps.Simulate(10f, true, true);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             var roomLights = System.Array.FindAll(room.GetComponentsInChildren<Light>(true), l => l.type != LightType.Spot);
 
@@ -481,7 +483,7 @@ namespace LightsOut.Environment.Editor
             rt.Release();
         }
 
-        static void EnsureFolder(string path)
+        internal static void EnsureFolder(string path)
         {
             if (AssetDatabase.IsValidFolder(path)) return;
             int slash = path.LastIndexOf('/');

@@ -31,6 +31,7 @@ namespace LightsOut.Environment.Editor
             public float MaxHeight;                 // optional cap
             public Pivot Pivot = Pivot.Bottom;
             public bool Collider = true;
+            public bool Static = true;              // false for things that move (the haunted chair)
         }
 
         static readonly Dressing[] Dressings =
@@ -45,7 +46,7 @@ namespace LightsOut.Environment.Editor
             new Dressing { Name = "CassettePlayer", Model = "cassette_player",
                 Replace = new[] { "Radio" }, KeepBoxes = true, Size = 0.25f, Yaw = -90f },
             new Dressing { Name = "RockingChair", Model = "Rockingchair_01",
-                Position = new Vector3(-0.95f, 0f, -1.0f), Yaw = 135f, Size = 1.0f },
+                Position = new Vector3(-0.95f, 0f, -1.0f), Yaw = 135f, Size = 1.0f, Static = false },
             new Dressing { Name = "PictureFrame", Model = "hanging_picture_frame_01",
                 Position = new Vector3(1.48f, 1.25f, 0.6f), Yaw = -90f, Fit = Fit.Width, Size = 0.45f,
                 Pivot = Pivot.Back, Collider = false },
@@ -115,8 +116,9 @@ namespace LightsOut.Environment.Editor
                     col.center = (mb.center - pivot) * scale;
                 }
 
-                foreach (var t in wrapper.GetComponentsInChildren<Transform>(true))
-                    GameObjectUtility.SetStaticEditorFlags(t.gameObject,
+                if (d.Static)
+                    foreach (var t in wrapper.GetComponentsInChildren<Transform>(true))
+                        GameObjectUtility.SetStaticEditorFlags(t.gameObject,
                         StaticEditorFlags.BatchingStatic | StaticEditorFlags.ContributeGI |
                         StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
 
