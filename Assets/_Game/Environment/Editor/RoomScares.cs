@@ -27,6 +27,56 @@ namespace LightsOut.Environment.Editor
             AddShadowFigure(room, candle);
             AddHandprints(room);
             AddStoryNotes(room);
+            AddProceduralAudio(room);
+        }
+
+        // ------------------------------------------------------------ sound
+
+        /// <summary>Generated horror sounds on every audio object that has no real clip yet.</summary>
+        static void AddProceduralAudio(Transform room)
+        {
+            Fallback(Find(room, "Ambient"), ProceduralHorrorAudio.Kind.Drone);
+            Fallback(Find(room, "RadioAudio"), ProceduralHorrorAudio.Kind.RadioStatic);
+            Fallback(Find(room, "Whisper_Behind"), ProceduralHorrorAudio.Kind.Whisper);
+            Fallback(Find(room, "DoorCreak"), ProceduralHorrorAudio.Kind.Creak);
+            Fallback(Find(room, "Footsteps_Above"), ProceduralHorrorAudio.Kind.Footsteps);
+            Fallback(Find(room, "DoorKnock"), ProceduralHorrorAudio.Kind.Knock);
+            Fallback(Find(room, "RockingChair"), ProceduralHorrorAudio.Kind.ChairCreak);
+
+            var ambient = Find(room, "Ambient");
+            if (ambient)
+            {
+                var so = new SerializedObject(ambient.GetComponent<SpatialAudioEmitter>());
+                so.FindProperty("volume").floatValue = 0.55f;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            // Buzz of the failing ceiling light, for the power-up and the flicker.
+            var lightT = Find(room, "CeilingLight");
+            var lighting = room.GetComponent<RoomLightingController>();
+            if (lightT && lighting)
+            {
+                var buzz = lightT.gameObject.AddComponent<AudioSource>();
+                buzz.playOnAwake = false;
+                buzz.spatialBlend = 1f;
+                buzz.minDistance = 0.5f;
+                buzz.maxDistance = 6f;
+                buzz.volume = 0.6f;
+                Fallback(lightT, ProceduralHorrorAudio.Kind.Buzz);
+                var so = new SerializedObject(lighting);
+                so.FindProperty("powerOnSound").objectReferenceValue = buzz;
+                so.FindProperty("flickerSound").objectReferenceValue = buzz;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
+        static void Fallback(Transform t, ProceduralHorrorAudio.Kind kind)
+        {
+            if (!t || !t.GetComponent<AudioSource>()) return;
+            var f = t.gameObject.AddComponent<ProceduralAudioFallback>();
+            var so = new SerializedObject(f);
+            so.FindProperty("kind").enumValueIndex = (int)kind;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // ------------------------------------------------------------ shelf fuse
@@ -172,15 +222,37 @@ namespace LightsOut.Environment.Editor
             sting.maxDistance = 8f;
             sting.dopplerLevel = 0f;
 
+            sting.volume = 0.9f;
+            Fallback(figure, ProceduralHorrorAudio.Kind.Stinger);
+
+            // Heartbeat while it watches you (2D, inside your head).
+            var heartGo = new GameObject("Heartbeat");
+            heartGo.transform.SetParent(figure, false);
+            var heart = heartGo.AddComponent<AudioSource>();
+            heart.playOnAwake = false;
+            heart.loop = true;
+            heart.spatialBlend = 0f;
+            heart.volume = 0.8f;
+            Fallback(heartGo.transform, ProceduralHorrorAudio.Kind.Heartbeat);
+
+            // Where it stands for the power-on jump scare: in the doorway, behind the table.
+            var doorSpot = new GameObject("PowerOnScareSpot").transform;
+            doorSpot.SetParent(spotsRoot, false);
+            doorSpot.localPosition = new Vector3(0f, 0f, 1.2f);
+
             var sf = figure.gameObject.AddComponent<ShadowFigure>();
             var so = new SerializedObject(sf);
             var arr = so.FindProperty("spots");
             arr.arraySize = spots.Count;
             for (int i = 0; i < spots.Count; i++) arr.GetArrayElementAtIndex(i).objectReferenceValue = spots[i];
             so.FindProperty("vanishSound").objectReferenceValue = sting;
+            so.FindProperty("heartbeat").objectReferenceValue = heart;
+            so.FindProperty("powerOnSpot").objectReferenceValue = doorSpot;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             if (candle) UnityEventTools.AddFloatPersistentListener(sf.onAppear, candle.Snuff, 4f);
+            var lighting = room.GetComponent<RoomLightingController>();
+            if (lighting) UnityEventTools.AddVoidPersistentListener(lighting.onLightsOn, sf.PowerOnScare);
         }
 
         static GameObject Part(Transform parent, PrimitiveType type, string name, Vector3 pos, Vector3 scale, Material mat)

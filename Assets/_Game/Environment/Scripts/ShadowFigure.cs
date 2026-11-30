@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -12,12 +13,19 @@ namespace LightsOut.Environment
     public class ShadowFigure : MonoBehaviour
     {
         [SerializeField] Transform[] spots;
-        [SerializeField] float firstAppearDelay = 25f;
-        [SerializeField] Vector2 hiddenTime = new Vector2(15f, 35f);
+        [SerializeField] float firstAppearDelay = 12f;
+        [SerializeField] Vector2 hiddenTime = new Vector2(10f, 25f);
         [SerializeField] float maxVisibleTime = 8f;
         [Tooltip("Only appears at spots at least this many degrees away from where the player looks.")]
         [SerializeField] float minAngleFromView = 75f;
         [SerializeField] AudioSource vanishSound;
+        [Tooltip("2D heartbeat that plays while the figure is visible.")]
+        [SerializeField] AudioSource heartbeat;
+
+        [Header("Jump scare when the power comes back")]
+        [SerializeField] Transform powerOnSpot;
+        [SerializeField] float powerOnDelay = 0.25f;
+        [SerializeField] float powerOnDuration = 1.3f;
 
         public UnityEvent onAppear;
         public UnityEvent onVanish;
@@ -91,6 +99,30 @@ namespace LightsOut.Environment
             return false;
         }
 
+        /// <summary>
+        /// Jump scare: while the lights flicker on, the figure stands in front of the door for a
+        /// moment, then vanishes with a stinger. Hooked to RoomLightingController.onLightsOn.
+        /// </summary>
+        public void PowerOnScare()
+        {
+            if (powerOnSpot) StartCoroutine(PowerOnScareRoutine());
+        }
+
+        IEnumerator PowerOnScareRoutine()
+        {
+            yield return new WaitForSeconds(powerOnDelay);
+            if (!_camera && Camera.main) _camera = Camera.main.transform;
+            Vector3 look = _camera ? _camera.position - powerOnSpot.position : -powerOnSpot.forward;
+            look.y = 0f;
+            transform.SetPositionAndRotation(powerOnSpot.position,
+                look.sqrMagnitude > 0.001f ? Quaternion.LookRotation(look) : powerOnSpot.rotation);
+            SetVisible(true);
+            _visibleSince = Time.time;
+            onAppear?.Invoke();
+            yield return new WaitForSeconds(powerOnDuration);
+            if (_visible) Vanish();
+        }
+
         void Vanish()
         {
             SetVisible(false);
@@ -103,6 +135,11 @@ namespace LightsOut.Environment
         {
             _visible = visible;
             foreach (var r in _renderers) r.enabled = visible;
+            if (heartbeat)
+            {
+                if (visible && !heartbeat.isPlaying) heartbeat.Play();
+                else if (!visible) heartbeat.Stop();
+            }
         }
     }
 }

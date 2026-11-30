@@ -75,6 +75,9 @@ namespace LightsOut.Environment
 
         public void Stop() => _source.Stop();
 
+        /// <summary>True when real clips were assigned in the Inspector.</summary>
+        public bool HasClips => clips != null && clips.Length > 0;
+
         AudioClip PickClip()
         {
             if (clips != null && clips.Length > 0) return clips[Random.Range(0, clips.Length)];

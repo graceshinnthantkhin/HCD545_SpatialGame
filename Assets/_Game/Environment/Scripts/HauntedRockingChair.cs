@@ -9,7 +9,7 @@ namespace LightsOut.Environment
     public class HauntedRockingChair : MonoBehaviour
     {
         [Tooltip("Seconds after the game starts before the chair can move.")]
-        [SerializeField] float startDelay = 15f;
+        [SerializeField] float startDelay = 8f;
         [Tooltip("Seconds the player must look away before it starts rocking.")]
         [SerializeField] float lookAwayTime = 2.5f;
         [Tooltip("Angle from the view direction counted as 'looking away' (behind the player).")]

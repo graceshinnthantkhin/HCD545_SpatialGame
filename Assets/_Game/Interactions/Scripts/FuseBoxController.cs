@@ -36,6 +36,7 @@ namespace LightsOut.Interactions
 
         private MaterialPropertyBlock m_Block;
         private readonly HashSet<FuseItem> m_InsertedFuses = new();
+        private bool m_Locked; // true once the breaker is ON: fuses stay counted as inserted
 
         private void Awake()
         {
@@ -97,6 +98,10 @@ namespace LightsOut.Interactions
 
         private void OnSocketEmptied(SelectExitEventArgs args)
         {
+            // Locking a fuse disables its grab interactable, which makes the socket "release" it.
+            // After the breaker is ON that is not a real removal, so keep the count at 3/3.
+            if (m_Locked) return;
+
             if (args.interactableObject is Component c)
             {
                 var fuse = c.GetComponent<FuseItem>();
@@ -160,7 +165,9 @@ namespace LightsOut.Interactions
         /// <summary>Called once the breaker latches ON so fuses cannot be pulled back out.</summary>
         public void LockAllFuses()
         {
-            foreach (var fuse in m_InsertedFuses)
+            m_Locked = true;
+            // Copy first: locking triggers socket events, and the set must not change while looping.
+            foreach (var fuse in new List<FuseItem>(m_InsertedFuses))
             {
                 if (fuse) fuse.LockPermanentlyInSocket();
             }
