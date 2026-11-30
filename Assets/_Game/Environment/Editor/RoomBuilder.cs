@@ -81,6 +81,7 @@ namespace LightsOut.Environment.Editor
                 RoomDresser.Dress(root.transform);
                 BuildAtmosphere(root.transform);
                 RoomHorrorDetails.Add(root.transform);
+                RoomScares.Add(root.transform);
 
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
                 AssetDatabase.SaveAssets();
