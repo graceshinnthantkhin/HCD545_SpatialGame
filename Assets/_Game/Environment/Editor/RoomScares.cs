@@ -28,6 +28,27 @@ namespace LightsOut.Environment.Editor
             AddHandprints(room);
             AddStoryNotes(room);
             AddProceduralAudio(room);
+            AddChairGhost(room);
+            AddHauntedTV(room);
+            AddPoltergeistCan(room);
+            AddFootprints(room);
+            AddMusicBox(room);
+            AddHauntingDirector(room);
+        }
+
+        /// <summary>Escalating haunting (gets worse with every fuse) and the Normal/Extreme switch.</summary>
+        static void AddHauntingDirector(Transform room)
+        {
+            room.gameObject.AddComponent<ScareLevelSwitch>();
+            var director = room.gameObject.AddComponent<HauntingDirector>();
+            var so = new SerializedObject(director);
+            so.FindProperty("figure").objectReferenceValue = Find(room, "ShadowFigure")?.GetComponent<ShadowFigure>();
+            so.FindProperty("candle").objectReferenceValue = Find(room, "CandleFlame")?.GetComponent<CandleFlicker>();
+            so.FindProperty("lighting").objectReferenceValue = room.GetComponent<RoomLightingController>();
+            so.FindProperty("tv").objectReferenceValue = Find(room, "OldTV")?.GetComponent<HauntedTV>();
+            so.FindProperty("knock").objectReferenceValue = Find(room, "DoorKnock")?.GetComponent<SpatialAudioEmitter>();
+            so.FindProperty("door").objectReferenceValue = Find(room, "Door");
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // ------------------------------------------------------------ sound
@@ -183,18 +204,38 @@ namespace LightsOut.Environment.Editor
         {
             var black = UnlitMaterial("M_Shadow", new Color(0.004f, 0.004f, 0.006f));
             var eyes = UnlitMaterial("M_ShadowEyes", new Color(0.9f, 0.05f, 0.02f));
+            var eyeShader = Shader.Find("LightsOut/GlowEyes");
+            if (eyeShader && eyes.shader != eyeShader)
+            {
+                eyes.shader = eyeShader;
+                eyes.SetColor("_Color", new Color(1f, 0.06f, 0.03f));
+                EditorUtility.SetDirty(eyes);
+            }
 
             var figure = new GameObject("ShadowFigure").transform;
             figure.SetParent(room, false);
 
-            Part(figure, PrimitiveType.Capsule, "Body", new Vector3(0, 0.82f, 0), new Vector3(0.36f, 0.82f, 0.22f), black);
-            Part(figure, PrimitiveType.Sphere, "Head", new Vector3(0, 1.72f, 0), new Vector3(0.2f, 0.25f, 0.21f), black);
-            var armL = Part(figure, PrimitiveType.Capsule, "Arm_L", new Vector3(-0.23f, 1.0f, 0), new Vector3(0.07f, 0.42f, 0.07f), black);
-            var armR = Part(figure, PrimitiveType.Capsule, "Arm_R", new Vector3(0.23f, 1.0f, 0), new Vector3(0.07f, 0.42f, 0.07f), black);
-            armL.transform.localRotation = Quaternion.Euler(0, 0, -4f);
-            armR.transform.localRotation = Quaternion.Euler(0, 0, 4f);
-            Part(figure, PrimitiveType.Sphere, "Eye_L", new Vector3(-0.045f, 1.75f, 0.098f), Vector3.one * 0.018f, eyes);
-            Part(figure, PrimitiveType.Sphere, "Eye_R", new Vector3(0.045f, 1.75f, 0.098f), Vector3.one * 0.018f, eyes);
+            // A real creature body (CC0 "3D Horror Game Monster"), pitch black with glowing eyes.
+            var head = MonsterBody(figure, black, 1.95f);
+            if (head)
+            {
+                Vector3 eyeBase = head.position + figure.forward * 0.06f + Vector3.up * 0.05f;
+                var eyeL = Part(figure, PrimitiveType.Sphere, "Eye_L", Vector3.zero, Vector3.one * 0.026f, eyes);
+                var eyeR = Part(figure, PrimitiveType.Sphere, "Eye_R", Vector3.zero, Vector3.one * 0.026f, eyes);
+                eyeL.transform.position = eyeBase - figure.right * 0.04f;
+                eyeR.transform.position = eyeBase + figure.right * 0.04f;
+                Debug.Log($"[RoomScares] head bone {head.name} at {head.position}, eyes at {eyeBase}, figure top {WorldBounds(figure.gameObject).max.y:0.00}");
+                eyeL.transform.SetParent(head, true); // eyes follow the head as it breathes
+                eyeR.transform.SetParent(head, true);
+            }
+            else
+            {
+                // Fallback if the model is missing: simple silhouette.
+                Part(figure, PrimitiveType.Capsule, "Body", new Vector3(0, 0.82f, 0), new Vector3(0.36f, 0.82f, 0.22f), black);
+                Part(figure, PrimitiveType.Sphere, "Head", new Vector3(0, 1.72f, 0), new Vector3(0.2f, 0.25f, 0.21f), black);
+                Part(figure, PrimitiveType.Sphere, "Eye_L", new Vector3(-0.045f, 1.75f, 0.098f), Vector3.one * 0.018f, eyes);
+                Part(figure, PrimitiveType.Sphere, "Eye_R", new Vector3(0.045f, 1.75f, 0.098f), Vector3.one * 0.018f, eyes);
+            }
 
             // Places it can appear: in front of the moonlit window, back corners, beside the chair.
             var spotsRoot = new GameObject("ShadowFigureSpots").transform;
@@ -446,6 +487,390 @@ namespace LightsOut.Environment.Editor
             mat.SetColor("_BaseColor", color);
             AssetDatabase.CreateAsset(mat, path);
             return mat;
+        }
+
+        // ------------------------------------------------------------ ghost in the chair
+
+        static void AddChairGhost(Transform room)
+        {
+            var chair = Find(room, "RockingChair");
+            if (!chair) return;
+            var mat = TransparentUnlit("M_Ghost", new Color(0.8f, 0.88f, 1f, 0.38f));
+            var skin = AssetDatabase.LoadAssetAtPath<Texture2D>(Folder + "/Models/HorrorMonster/textures/HorrorMonster_diff.png");
+            if (skin && mat.GetTexture("_BaseMap") != skin)
+            {
+                mat.SetTexture("_BaseMap", skin); // faint veins and skin detail through the glow
+                EditorUtility.SetDirty(mat);
+            }
+
+            // A pale, see-through creature standing right behind the chair, rocking it.
+            var g = new GameObject("GhostBehindChair").transform;
+            g.SetParent(chair.parent, false);
+            g.rotation = chair.rotation;                      // faces the same way as the chair (toward the room)
+            g.position = chair.position - chair.forward * 0.38f;
+            MonsterBody(g, mat, 1.9f);
+
+            var ghost = g.gameObject.AddComponent<GhostSitter>();
+            var so = new SerializedObject(ghost);
+            so.FindProperty("chair").objectReferenceValue = chair.GetComponent<HauntedRockingChair>();
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        const string MonsterPath = Folder + "/Models/HorrorMonster/HorrorMonster_Idle.fbx";
+
+        /// <summary>
+        /// Adds the CC0 horror creature under <paramref name="parent"/>, scaled to <paramref name="height"/>,
+        /// standing on the parent's origin and facing its +Z, with its idle animation looping.
+        /// Returns the head bone (for the eyes), or null if the model is not in the project.
+        /// </summary>
+        static Transform MonsterBody(Transform parent, Material mat, float height)
+        {
+            // Make sure the creature was imported with its (legacy) idle animation.
+            if (AssetImporter.GetAtPath(MonsterPath) is ModelImporter mi &&
+                (mi.animationType != ModelImporterAnimationType.Legacy || !mi.importAnimation))
+            {
+                mi.importAnimation = true;
+                mi.animationType = ModelImporterAnimationType.Legacy;
+                mi.SaveAndReimport();
+            }
+
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(MonsterPath);
+            if (!model) return null;
+
+            var body = (GameObject)PrefabUtility.InstantiatePrefab(model);
+            body.name = "Creature";
+            body.transform.SetParent(parent, false);
+
+            // Idle animation: loop it, and pose the prefab mid-idle so it never shows a T-pose.
+            AnimationClip idle = null;
+            foreach (var o in AssetDatabase.LoadAllAssetsAtPath(MonsterPath))
+                if (o is AnimationClip c && !c.name.StartsWith("__preview")) { idle = c; break; }
+            if (idle)
+            {
+                idle.SampleAnimation(body, idle.length * 0.5f);
+                var anim = body.GetComponent<Animation>();
+                if (!anim) anim = body.AddComponent<Animation>();
+                anim.clip = idle;
+                anim.AddClip(idle, idle.name);
+                anim.wrapMode = WrapMode.Loop;
+                anim.playAutomatically = true;
+                anim.cullingType = AnimationCullingType.BasedOnRenderers;
+            }
+
+            foreach (var r in body.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = new Material[r.sharedMaterials.Length];
+                for (int i = 0; i < mats.Length; i++) mats[i] = mat;
+                r.sharedMaterials = mats;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (r is SkinnedMeshRenderer smr) smr.updateWhenOffscreen = false;
+            }
+
+            // Scale to the wanted height and stand it on the floor at the parent's origin.
+            var bounds = WorldBounds(body);
+            float scale = height / Mathf.Max(bounds.size.y, 0.01f);
+            body.transform.localScale *= scale;
+            bounds = WorldBounds(body);
+            body.transform.position += parent.position - new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+
+            // Head = the highest joint of the skeleton (or its parent if that is a leaf "top of head" joint).
+            Transform head = null;
+            var skin = body.GetComponentInChildren<SkinnedMeshRenderer>();
+            if (skin && skin.bones != null)
+                foreach (var b in skin.bones)
+                    if (b && (!head || b.position.y > head.position.y)) head = b;
+            if (head && head.childCount == 0 && head.parent) head = head.parent;
+            if (head) Debug.Log($"[RoomScares] creature head joint: {head.name} at {head.position.y:0.00} m");
+            return head ? head : body.transform;
+        }
+
+        /// <summary>
+        /// Finds a point on the front of the creature's face at eye height, from its posed mesh,
+        /// so the glowing eyes sit on the surface instead of inside the head.
+        /// </summary>
+        static Vector3? FaceEyeCentre(Transform figure)
+        {
+            var smr = figure.GetComponentInChildren<SkinnedMeshRenderer>();
+            if (!smr) return null;
+            var baked = new Mesh();
+            smr.BakeMesh(baked, true);
+            var verts = baked.vertices;
+            Object.DestroyImmediate(baked);
+            if (verts.Length == 0) return null;
+
+            float top = float.MinValue;
+            var world = new Vector3[verts.Length];
+            for (int i = 0; i < verts.Length; i++)
+            {
+                world[i] = smr.transform.position + smr.transform.rotation * verts[i];
+                top = Mathf.Max(top, world[i].y);
+            }
+            float eyeY = top - 0.11f;
+            float front = float.MinValue, sumX = 0f; int n = 0;
+            Vector3 fwd = figure.forward;
+            foreach (var p in world)
+            {
+                if (Mathf.Abs(p.y - eyeY) > 0.035f) continue;
+                if (Mathf.Abs(Vector3.Dot(p - figure.position, figure.right)) > 0.12f) continue; // head only, not hands
+                front = Mathf.Max(front, Vector3.Dot(p - figure.position, fwd));
+                sumX += Vector3.Dot(p - figure.position, figure.right); n++;
+            }
+            if (n == 0) return null;
+            return figure.position + fwd * (front + 0.004f) + figure.right * (sumX / n) + Vector3.up * eyeY - Vector3.up * figure.position.y;
+        }
+
+        static Bounds WorldBounds(GameObject go)
+        {
+            var rs = go.GetComponentsInChildren<Renderer>(true);
+            var b = rs.Length > 0 ? rs[0].bounds : new Bounds(go.transform.position, Vector3.zero);
+            foreach (var r in rs) b.Encapsulate(r.bounds);
+            return b;
+        }
+
+        static Material TransparentUnlit(string name, Color color)
+        {
+            string path = $"{Folder}/Materials/{name}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat) return mat;
+            mat = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = name };
+            mat.SetColor("_BaseColor", color);
+            mat.SetFloat("_Surface", 1f);
+            mat.SetFloat("_Blend", 0f);
+            mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            mat.SetFloat("_ZWrite", 0f);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            AssetDatabase.CreateAsset(mat, path);
+            return mat;
+        }
+
+        // ------------------------------------------------------------ TV
+
+        static void AddHauntedTV(Transform room)
+        {
+            var tv = Find(room, "OldTV");
+            if (!tv) return;
+
+            var screen = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            screen.name = "StaticScreen";
+            screen.transform.SetParent(tv, false);
+            screen.transform.localPosition = new Vector3(0f, 0.26f, 0.236f);
+            screen.transform.localRotation = Quaternion.Euler(0, 180f, 0);
+            screen.transform.localScale = new Vector3(0.42f, 0.31f, 1f);
+            Object.DestroyImmediate(screen.GetComponent<Collider>());
+            var mat = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/Materials/M_TVStatic.mat");
+            if (!mat)
+            {
+                mat = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "M_TVStatic" };
+                mat.SetTexture("_BaseMap", NoiseTexture());
+                mat.SetColor("_BaseColor", new Color(0.75f, 0.85f, 1f));
+                AssetDatabase.CreateAsset(mat, $"{Folder}/Materials/M_TVStatic.mat");
+            }
+            var sr = screen.GetComponent<Renderer>();
+            sr.sharedMaterial = mat;
+            sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+            var glowGo = new GameObject("TVGlow");
+            glowGo.transform.SetParent(tv, false);
+            glowGo.transform.localPosition = new Vector3(0f, 0.28f, 0.5f);
+            var glow = glowGo.AddComponent<Light>();
+            glow.type = LightType.Point;
+            glow.color = new Color(0.6f, 0.75f, 1f);
+            glow.range = 1.8f;
+            glow.intensity = 0.8f;
+            glow.shadows = LightShadows.None;
+            glow.lightmapBakeType = LightmapBakeType.Realtime;
+
+            var hiss = tv.gameObject.AddComponent<AudioSource>();
+            hiss.playOnAwake = false;
+            hiss.loop = true;
+            hiss.spatialBlend = 1f;
+            hiss.minDistance = 0.4f;
+            hiss.maxDistance = 6f;
+            hiss.volume = 0.7f;
+            hiss.dopplerLevel = 0f;
+            Fallback(tv, ProceduralHorrorAudio.Kind.RadioStatic);
+
+            var haunted = tv.gameObject.AddComponent<HauntedTV>();
+            var so = new SerializedObject(haunted);
+            so.FindProperty("screen").objectReferenceValue = sr;
+            so.FindProperty("glow").objectReferenceValue = glow;
+            so.FindProperty("hiss").objectReferenceValue = hiss;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static Texture2D NoiseTexture()
+        {
+            string dir = $"{Folder}/Textures/Generated";
+            string path = $"{dir}/TVNoise.png";
+            var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (existing) return existing;
+            RoomBuilder.EnsureFolder(dir);
+            var tex = new Texture2D(64, 64, TextureFormat.RGBA32, false);
+            var rng = new System.Random(3);
+            for (int y = 0; y < 64; y++)
+            for (int x = 0; x < 64; x++)
+            {
+                float v = (float)rng.NextDouble();
+                float scan = (y % 3 == 0) ? 0.7f : 1f;
+                tex.SetPixel(x, y, new Color(v * scan, v * scan, v * scan, 1f));
+            }
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(path);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.filterMode = FilterMode.Point;
+            importer.wrapMode = TextureWrapMode.Repeat;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        // ------------------------------------------------------------ rolling can
+
+        static void AddPoltergeistCan(Transform room)
+        {
+            var can = Find(room, "RustedCan");
+            if (!can) return;
+            var rb = can.gameObject.AddComponent<Rigidbody>();
+            rb.mass = 0.3f;
+            rb.linearDamping = 0.4f;
+            rb.angularDamping = 0.3f;
+            var clatter = can.gameObject.AddComponent<AudioSource>();
+            clatter.playOnAwake = false;
+            clatter.spatialBlend = 1f;
+            clatter.minDistance = 0.4f;
+            clatter.maxDistance = 7f;
+            clatter.dopplerLevel = 0f;
+            Fallback(can, ProceduralHorrorAudio.Kind.Clatter);
+            var p = can.gameObject.AddComponent<Poltergeist>();
+            var so = new SerializedObject(p);
+            so.FindProperty("clatter").objectReferenceValue = clatter;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // ------------------------------------------------------------ footprints
+
+        /// <summary>Bloody bare footprints from the door to the rocking chair, visible only in the beam.</summary>
+        static void AddFootprints(Transform room)
+        {
+            var mat = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/Materials/M_Footprint.mat");
+            if (!mat)
+            {
+                mat = new Material(HandprintMaterial()) { name = "M_Footprint" };
+                mat.SetTexture("_BaseMap", FootprintTexture());
+                AssetDatabase.CreateAsset(mat, $"{Folder}/Materials/M_Footprint.mat");
+            }
+            var group = new GameObject("Footprints").transform;
+            group.SetParent(room, false);
+            group.gameObject.AddComponent<FlashlightReveal>();
+
+            Vector3[] path =
+            {
+                new Vector3(0.1f, 0, 1.3f), new Vector3(-0.3f, 0, 1.0f), new Vector3(-0.45f, 0, 0.35f),
+                new Vector3(-0.55f, 0, -0.25f), new Vector3(-0.8f, 0, -0.75f),
+            };
+            bool left = true;
+            for (int i = 0; i < path.Length - 1; i++)
+            {
+                Vector3 a = path[i], b = path[i + 1];
+                Vector3 dir = (b - a).normalized;
+                Vector3 side = Vector3.Cross(Vector3.up, dir);
+                float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+                for (float d = 0f; d < Vector3.Distance(a, b); d += 0.3f)
+                {
+                    var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    q.name = left ? "Foot_L" : "Foot_R";
+                    q.transform.SetParent(group, false);
+                    q.transform.localPosition = a + dir * d + side * (left ? -0.07f : 0.07f) + Vector3.up * 0.003f;
+                    q.transform.localRotation = Quaternion.Euler(90f, yaw, 0);
+                    q.transform.localScale = new Vector3(left ? -0.11f : 0.11f, 0.26f, 1f);
+                    Object.DestroyImmediate(q.GetComponent<Collider>());
+                    var r = q.GetComponent<Renderer>();
+                    r.sharedMaterial = mat;
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    left = !left;
+                }
+            }
+        }
+
+        static Texture2D FootprintTexture()
+        {
+            string dir = $"{Folder}/Textures/Generated";
+            string path = $"{dir}/Footprint.png";
+            var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (existing) return existing;
+            RoomBuilder.EnsureFolder(dir);
+            const int w = 64, h = 128;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            var segs = new (Vector2 a, Vector2 b, float r)[]
+            {
+                (new Vector2(32, 18), new Vector2(30, 40), 11f),  // heel
+                (new Vector2(30, 40), new Vector2(36, 78), 12f),  // arch and ball
+                (new Vector2(20, 100), new Vector2(20, 100), 6f), // toes
+                (new Vector2(30, 104), new Vector2(30, 104), 5f),
+                (new Vector2(39, 103), new Vector2(39, 103), 4.5f),
+                (new Vector2(46, 99), new Vector2(46, 99), 4f),
+                (new Vector2(51, 92), new Vector2(51, 92), 3.5f),
+            };
+            var rng = new System.Random(11);
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                var p = new Vector2(x, y);
+                float best = float.MaxValue;
+                foreach (var s in segs) best = Mathf.Min(best, DistToSegment(p, s.a, s.b) - s.r);
+                float a = Mathf.Clamp01(1f - best / 2.5f) * (0.7f + 0.3f * (float)rng.NextDouble());
+                tex.SetPixel(x, y, new Color(1, 1, 1, a));
+            }
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(path);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.alphaIsTransparency = true;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        // ------------------------------------------------------------ music box
+
+        /// <summary>Touch the cassette player: the static stops and an old lullaby plays.</summary>
+        static void AddMusicBox(Transform room)
+        {
+            var player = Find(room, "CassettePlayer");
+            var radio = Find(room, "RadioAudio");
+            if (!player) return;
+
+            // Emission on so the hover/select highlight can glow.
+            foreach (var r in player.GetComponentsInChildren<Renderer>())
+                foreach (var m in r.sharedMaterials)
+                    if (m && !m.IsKeywordEnabled("_EMISSION"))
+                    {
+                        m.EnableKeyword("_EMISSION");
+                        m.SetColor("_EmissionColor", Color.black);
+                        EditorUtility.SetDirty(m);
+                    }
+
+            player.gameObject.AddComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRSimpleInteractable>();
+            player.gameObject.AddComponent<LightsOut.Interactions.InteractableFeedback>();
+
+            var lullaby = player.gameObject.AddComponent<AudioSource>();
+            lullaby.playOnAwake = false;
+            lullaby.spatialBlend = 1f;
+            lullaby.minDistance = 0.4f;
+            lullaby.maxDistance = 6f;
+            lullaby.volume = 0.8f;
+            lullaby.dopplerLevel = 0f;
+            Fallback(player, ProceduralHorrorAudio.Kind.MusicBox);
+
+            var box = player.gameObject.AddComponent<MusicBoxPlayer>();
+            var so = new SerializedObject(box);
+            so.FindProperty("lullaby").objectReferenceValue = lullaby;
+            if (radio) so.FindProperty("radio").objectReferenceValue = radio.GetComponent<AudioSource>();
+            var whisper = Find(room, "Whisper_Behind");
+            if (whisper) so.FindProperty("whisperAfter").objectReferenceValue = whisper.GetComponent<SpatialAudioEmitter>();
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static Transform Find(Transform root, string name)

@@ -33,7 +33,9 @@ namespace LightsOut.Environment
         Renderer[] _renderers;
         Transform _camera;
         bool _visible;
-        float _nextAppear, _visibleSince;
+        float _nextAppear, _visibleSince, _ignoreFlashlightUntil;
+        bool _approach;
+        int _approachStep;
 
         public bool IsVisible => _visible;
 
@@ -59,7 +61,9 @@ namespace LightsOut.Environment
                 return;
             }
 
-            if (HitByFlashlight() || Time.time - _visibleSince > maxVisibleTime) Vanish();
+            bool lit = Time.time >= _ignoreFlashlightUntil && HitByFlashlight();
+            float limit = maxVisibleTimeOverride > 0f ? maxVisibleTimeOverride : maxVisibleTime;
+            if (lit || Time.time - _visibleSince > limit) { maxVisibleTimeOverride = -1f; Vanish(); }
         }
 
         void TryAppear()
@@ -72,10 +76,19 @@ namespace LightsOut.Environment
                 Vector3 to = spot.position + Vector3.up * 1.2f - _camera.position;
                 if (Vector3.Angle(_camera.forward, to) < minAngleFromView) continue;
 
-                // Stand at the spot, facing the player.
-                Vector3 look = _camera.position - spot.position;
+                // Stand at the spot (or closer, once it is approaching), facing the player.
+                Vector3 pos = spot.position;
+                if (_approach)
+                {
+                    _approachStep++;
+                    Vector3 flat = spot.position - _camera.position;
+                    flat.y = 0f;
+                    float dist = Mathf.Max(0.9f, flat.magnitude - 0.45f * _approachStep);
+                    pos = new Vector3(_camera.position.x, spot.position.y, _camera.position.z) + flat.normalized * dist;
+                }
+                Vector3 look = _camera.position - pos;
                 look.y = 0f;
-                transform.SetPositionAndRotation(spot.position,
+                transform.SetPositionAndRotation(pos,
                     look.sqrMagnitude > 0.001f ? Quaternion.LookRotation(look) : spot.rotation);
                 SetVisible(true);
                 _visibleSince = Time.time;
@@ -98,6 +111,42 @@ namespace LightsOut.Environment
             }
             return false;
         }
+
+        public void SetHiddenTime(Vector2 range) => hiddenTime = range;
+
+        /// <summary>From now on every appearance is a step closer to the player.</summary>
+        public void SetApproach(bool on) { _approach = on; _approachStep = 0; }
+
+        /// <summary>Appear behind the player right now (if not already visible).</summary>
+        public void AppearBehindNow()
+        {
+            if (_visible) return;
+            if (!_camera && Camera.main) _camera = Camera.main.transform;
+            if (_camera) TryAppear();
+        }
+
+        /// <summary>
+        /// Extreme scare: stands right in front of the player's face for a moment, ignoring the
+        /// flashlight, then vanishes with the stinger.
+        /// </summary>
+        public void FaceScare(float distance, float seconds)
+        {
+            if (!_camera && Camera.main) _camera = Camera.main.transform;
+            if (!_camera) return;
+            Vector3 fwd = _camera.forward;
+            fwd.y = 0f;
+            if (fwd.sqrMagnitude < 0.01f) fwd = _camera.up;
+            fwd.Normalize();
+            Vector3 feet = new Vector3(_camera.position.x, transform.position.y, _camera.position.z) + fwd * distance;
+            transform.SetPositionAndRotation(feet, Quaternion.LookRotation(-fwd));
+            SetVisible(true);
+            _visibleSince = Time.time;
+            _ignoreFlashlightUntil = Time.time + seconds;
+            maxVisibleTimeOverride = seconds;
+            onAppear?.Invoke();
+        }
+
+        float maxVisibleTimeOverride = -1f;
 
         /// <summary>
         /// Jump scare: while the lights flicker on, the figure stands in front of the door for a

@@ -9,10 +9,10 @@ namespace LightsOut.Environment
     /// </summary>
     public static class ProceduralHorrorAudio
     {
-        public enum Kind { Drone, RadioStatic, Whisper, Creak, ChairCreak, Knock, Footsteps, Stinger, Heartbeat, Buzz }
+        public enum Kind { Drone, RadioStatic, Whisper, Creak, ChairCreak, Knock, Footsteps, Stinger, Heartbeat, Buzz, MusicBox, Clatter }
 
         const int Rate = 22050;
-        static readonly AudioClip[] s_Cache = new AudioClip[10];
+        static readonly AudioClip[] s_Cache = new AudioClip[16];
 
         public static AudioClip Get(Kind kind)
         {
@@ -30,6 +30,8 @@ namespace LightsOut.Environment
                 Kind.Footsteps => Footsteps(rng),
                 Kind.Stinger => Stinger(rng),
                 Kind.Heartbeat => Heartbeat(),
+                Kind.MusicBox => MusicBox(),
+                Kind.Clatter => Clatter(rng),
                 _ => Buzz(rng),
             };
             var clip = AudioClip.Create("Horror_" + kind, d.Length, 1, Rate, false);
@@ -193,6 +195,63 @@ namespace LightsOut.Environment
                 d[i] = (sq + noise) * chop * Mathf.Sin(Mathf.PI * i / n);
             }
             return Normalize(d, 0.6f);
+        }
+
+        /// <summary>A slow, slightly out-of-tune music-box lullaby in a minor key that winds down.</summary>
+        static float[] MusicBox()
+        {
+            // A minor lullaby: note frequencies (Hz) and lengths (beats)
+            float[] notes = { 659.3f, 587.3f, 523.3f, 587.3f, 659.3f, 659.3f, 659.3f, 587.3f, 587.3f, 587.3f,
+                              659.3f, 784f, 784f, 659.3f, 587.3f, 523.3f, 587.3f, 659.3f, 659.3f, 659.3f,
+                              659.3f, 587.3f, 587.3f, 659.3f, 587.3f, 523.3f, 440f };
+            float[] beats = { 1, 1, 1, 1, 1, 1, 2, 1, 1, 2, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3 };
+            float total = 0f;
+            foreach (float b in beats) total += b;
+            int n = (int)(Rate * (total * 0.42f * 1.35f + 1.5f));
+            var d = new float[n];
+            float t0 = 0f;
+            for (int k = 0; k < notes.Length; k++)
+            {
+                float slow = 1f + 0.35f * k / notes.Length;            // winds down
+                float beat = 0.42f * slow;
+                float detune = 1f - 0.012f * k / notes.Length;         // sags out of tune
+                int start = (int)(t0 * Rate), len = (int)(1.4f * Rate);
+                for (int j = 0; j < len && start + j < n; j++)
+                {
+                    float t = (float)j / Rate;
+                    float env = Mathf.Exp(-t * 3.2f);
+                    float f = notes[k] * detune;
+                    d[start + j] += env * (Mathf.Sin(2f * Mathf.PI * f * t) + 0.35f * Mathf.Sin(2f * Mathf.PI * f * 2.76f * t) * Mathf.Exp(-t * 6f));
+                }
+                t0 += beats[k] * beat;
+            }
+            return Normalize(d, 0.75f);
+        }
+
+        /// <summary>A tin can falling and rolling: bright pings, then a rattling roll.</summary>
+        static float[] Clatter(System.Random r)
+        {
+            int n = (int)(Rate * 1.8f);
+            var d = new float[n];
+            float[] hits = { 0f, 0.14f, 0.24f, 0.31f };
+            foreach (float h in hits)
+            {
+                int s = (int)(h * Rate);
+                float f = 900f + (float)r.NextDouble() * 900f;
+                for (int j = 0; j < Rate / 5 && s + j < n; j++)
+                {
+                    float t = (float)j / Rate;
+                    d[s + j] += Mathf.Exp(-t * 30f) * (Mathf.Sin(2f * Mathf.PI * f * t) + 0.6f * Mathf.Sin(2f * Mathf.PI * f * 1.53f * t)
+                                + ((float)r.NextDouble() * 2f - 1f) * 0.5f);
+                }
+            }
+            for (int i = (int)(0.4f * Rate); i < n; i++)
+            {
+                float t = (float)i / Rate;
+                float roll = (float)((r.NextDouble() * 2 - 1) * 0.25) * (Mathf.Sin(2f * Mathf.PI * 9f * t) > 0.6f ? 1f : 0.3f);
+                d[i] += roll * Mathf.Clamp01((1.8f - t) / 1.2f);
+            }
+            return Normalize(d, 0.8f);
         }
 
         // ------------------------------------------------------------ helpers

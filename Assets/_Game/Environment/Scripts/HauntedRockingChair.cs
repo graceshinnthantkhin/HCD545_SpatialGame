@@ -13,12 +13,15 @@ namespace LightsOut.Environment
         [Tooltip("Seconds the player must look away before it starts rocking.")]
         [SerializeField] float lookAwayTime = 2.5f;
         [Tooltip("Angle from the view direction counted as 'looking away' (behind the player).")]
-        [SerializeField] float awayAngle = 100f;
+        [SerializeField] float awayAngle = 80f;
         [Tooltip("Angle from the view direction counted as 'looking at it'.")]
         [SerializeField] float lookedAtAngle = 40f;
-        [SerializeField] float maxAngle = 7f;
+        [SerializeField] float maxAngle = 11f;
         [SerializeField] float period = 1.7f;
         [SerializeField] AudioSource creak;
+
+        /// <summary>0 = still, 1 = rocking fully. The ghost in the chair fades with this.</summary>
+        public float Amplitude01 => maxAngle > 0f ? _amplitude / maxAngle : 0f;
 
         Quaternion _baseRotation;
         Transform _camera;
@@ -45,8 +48,9 @@ namespace LightsOut.Environment
             bool rock = Time.timeSinceLevelLoad > startDelay && _awaySince >= 0f &&
                         Time.time - _awaySince > lookAwayTime;
 
-            // Builds up slowly while unseen; dies down fast once the player looks.
-            float rate = lookedAt ? maxAngle * 4f : maxAngle * 0.5f;
+            // Builds up while unseen; when the player turns to look it is still rocking,
+            // then slowly settles over about two seconds, so they catch it moving.
+            float rate = lookedAt ? maxAngle * 0.45f : maxAngle * 0.6f;
             _amplitude = Mathf.MoveTowards(_amplitude, rock ? maxAngle : 0f, rate * Time.deltaTime);
 
             _phase += Time.deltaTime * Mathf.PI * 2f / period;
