@@ -1,4 +1,5 @@
 using LightsOut.UI;
+using TMPro;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
@@ -28,8 +29,50 @@ namespace LightsOut.Interactions
         {
             m_Interactable = GetComponent<XRSimpleInteractable>();
             if (!visualCap) visualCap = transform;
+            EnsureLabelVisibleInFrontOfCap();
             m_RestLocalPos = visualCap.localPosition;
             if (!keypad) keypad = GetComponentInParent<DoorKeypad>();
+        }
+
+        /// <summary>
+        /// Ensures the button's TMP label sits cleanly in front of the button cap at 1:1 scale
+        /// (never squished inside a scaled Cap primitive) and moves with the cap on press.
+        /// </summary>
+        private void EnsureLabelVisibleInFrontOfCap()
+        {
+            var tmp = GetComponentInChildren<TMP_Text>(true);
+            if (!tmp) return;
+
+            // If visualCap itself is a non-uniformly scaled Cap cube, wrap Cap + Label under an unscaled pivot
+            if (visualCap && visualCap != transform && visualCap.localScale.x < 0.5f)
+            {
+                var pivot = new GameObject("ButtonVisual").transform;
+                pivot.SetParent(transform, false);
+                pivot.localPosition = visualCap.localPosition;
+                pivot.localRotation = Quaternion.identity;
+                pivot.localScale = Vector3.one;
+
+                Transform capMesh = visualCap;
+                capMesh.SetParent(pivot, false);
+                capMesh.localPosition = Vector3.zero;
+                tmp.transform.SetParent(pivot, false);
+                visualCap = pivot;
+            }
+
+            tmp.transform.localPosition = new Vector3(0f, 0f, 0.0085f);
+            tmp.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            tmp.transform.localScale = Vector3.one;
+
+            tmp.text = keyValue;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.enableAutoSizing = true;
+            tmp.fontSizeMin = 0.045f;
+            tmp.fontSizeMax = keyValue.Length > 1 ? 0.085f : 0.16f;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.color = Color.white;
+            tmp.margin = Vector4.zero;
+            tmp.rectTransform.sizeDelta = new Vector2(0.023f, 0.023f);
         }
 
         private void OnEnable()
