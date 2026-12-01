@@ -213,11 +213,12 @@ namespace LightsOut.Environment.Editor
 
         static void AddWritings(Transform room)
         {
-            // The door code, scrawled on the front wall next to the door.
+            // The door code, scrawled on the front wall above the door.
             var codeAnchor = Find(room, "DoorCodeReveal");
             if (codeAnchor)
             {
                 var code = BloodText(codeAnchor, "Code", PuzzleSettings.DoorCode, 2.2f, new Vector2(0.9f, 0.35f));
+                code.color = new Color(0.9f, 0.12f, 0.09f, 1f);
                 code.transform.localRotation = Quaternion.Euler(0, 0, -7f);
             }
 

@@ -30,6 +30,7 @@ namespace LightsOut.UI
 
         void Awake()
         {
+            UIButtonFeedback.AttachTo(gameObject);
             m_BeginButton.onClick.AddListener(Begin);
             m_Target.onClick.AddListener(OnHit);
             m_BoardButton.onClick.AddListener(OnMiss);

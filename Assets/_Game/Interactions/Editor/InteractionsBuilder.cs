@@ -494,14 +494,19 @@ namespace LightsOut.Interactions.Editor
                 CreatePart(root.transform, "DisplayBack", PrimitiveType.Cube,
                     new Vector3(0f, 0.084f, 0.008f), Quaternion.identity, new Vector3(0.132f, 0.042f, 0.004f), screenMat, keepCollider: false);
                 var display = CreateWorldText(root.transform, "DisplayLabel", "NO POWER",
-                    new Vector3(0f, 0.084f, 0.012f), new Vector2(0.128f, 0.038f), 0.23f, new Color(0.75f, 0.25f, 0.25f));
+                    new Vector3(0f, 0.084f, 0.0115f), new Vector2(0.124f, 0.034f), 0.20f, new Color(0.75f, 0.25f, 0.25f));
+                display.textWrappingMode = TextWrappingModes.NoWrap;
+                display.enableAutoSizing = true;
+                display.fontSizeMin = 0.06f;
+                display.fontSizeMax = 0.20f;
+                display.margin = Vector4.zero;
 
                 var ledGo = CreatePart(root.transform, "LED_Status", PrimitiveType.Sphere,
                     new Vector3(0.062f, 0.108f, 0.012f), Quaternion.identity, Vector3.one * 0.014f, ledMat, keepCollider: false);
 
                 var keypad = root.AddComponent<DoorKeypad>();
 
-                // 3x4 grid of 24 mm x 24 mm physical poke buttons with 36 mm pitch (12 mm clear gap >= rubric spec!)
+                // 3x4 grid of 25 mm x 25 mm physical poke buttons with 38 mm pitch (13 mm clear gap >= rubric spec!)
                 string[] keys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "CLR", "0", "OK" };
                 const float pitchX = 0.038f;
                 const float pitchY = 0.038f;
@@ -520,13 +525,22 @@ namespace LightsOut.Interactions.Editor
                     btnRoot.transform.SetParent(root.transform, false);
                     btnRoot.transform.localPosition = new Vector3(x, y, 0.014f);
 
+                    // Unscaled visual pivot so Cap and Label depress together without squishing the text
+                    var visualPivot = new GameObject("ButtonVisual").transform;
+                    visualPivot.SetParent(btnRoot.transform, false);
+
                     Material mat = keyVal == "OK" ? okMat : (keyVal == "CLR" ? clrMat : keyMat);
-                    var cap = CreatePart(btnRoot.transform, "Cap", PrimitiveType.Cube,
+                    CreatePart(visualPivot, "Cap", PrimitiveType.Cube,
                         Vector3.zero, Quaternion.identity, new Vector3(0.025f, 0.025f, 0.014f), mat, keepCollider: false);
 
-                    CreateWorldText(cap.transform, "Label", keyVal,
-                        new Vector3(0f, 0f, 0.008f), new Vector2(0.024f, 0.024f),
-                        keyVal.Length > 1 ? 0.085f : 0.14f, Color.white);
+                    var keyLabel = CreateWorldText(visualPivot, "Label", keyVal,
+                        new Vector3(0f, 0f, 0.0085f), new Vector2(0.023f, 0.023f),
+                        keyVal.Length > 1 ? 0.085f : 0.16f, Color.white);
+                    keyLabel.textWrappingMode = TextWrappingModes.NoWrap;
+                    keyLabel.enableAutoSizing = true;
+                    keyLabel.fontSizeMin = 0.045f;
+                    keyLabel.fontSizeMax = keyVal.Length > 1 ? 0.085f : 0.16f;
+                    keyLabel.margin = Vector4.zero;
 
                     var boxCol = btnRoot.AddComponent<BoxCollider>();
                     boxCol.size = new Vector3(0.026f, 0.026f, 0.018f);
@@ -554,7 +568,7 @@ namespace LightsOut.Interactions.Editor
 
                     btnRoot.AddComponent<InteractableFeedback>();
                     var btn = btnRoot.AddComponent<DoorKeypadButton>();
-                    btn.Configure(keypad, keyVal, cap.transform);
+                    btn.Configure(keypad, keyVal, visualPivot);
                 }
 
                 var kpSo = new SerializedObject(keypad);

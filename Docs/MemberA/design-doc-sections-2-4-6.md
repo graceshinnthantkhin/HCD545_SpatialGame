@@ -9,12 +9,12 @@ All interactions in **Lights Out** live in `Assets/_Game/Interactions/` and are 
 ### Core Interaction Loop
 1. **Flashlight (Direct Grab + Shake-to-Recharge)** — `ShakeFlashlight.cs`
    - Located on the front table (`FlashlightSpawn`). Grabbing it notifies `GameUIBridge.NotifyFlashlightGrabbed()`, unlocking Step 1 of Member C's onboarding Start Panel.
-   - Carries a Spot Light (`Intensity 12`, `Range 8`, `Spot Angle 48°`, warm white, soft shadows) with Member B's `FlashlightBeam` component so hidden clues and the wall door code (`4071`) reveal inside the beam.
+   - Carries a Spot Light (`Intensity 12`, `Range 8`, `Spot Angle 48°`, warm white, soft shadows) with Member B's `FlashlightBeam` component so hidden clues and the randomized 4-digit wall door code (`PuzzleSettings.DoorCode`) reveal inside the beam.
    - Respawns safely onto the table if dropped out of room bounds.
 2. **3 Fuses (Direct Grab, Ray Grab, Drawer Hide & Respawn)** — `FuseItem.cs`, `SlidingDrawer.cs`
    - **Table fuse** (`Fuse_Table`): direct grab in front of the player.
    - **Drawer fuse** (`Fuse_Drawer`): hidden inside `SlidingDrawer` at `DrawerAnchor`. Pulling the drawer handle along local `+Z` (0 to 0.34 m) slides the tray out toward the player with tactile haptic ticks every 5.5 cm. The hidden fuse stays locked/non-grabbable until the drawer opens past 12 cm so it cannot be ray-grabbed through closed wood.
-   - **High shelf fuse** (`Fuse_Shelf`): perched at 1.74 m on the left shelf (`FuseSpawn_Shelf`), designed specifically for **ray / near-far grab** so standing and seated players can retrieve it comfortably.
+   - **Shelf fuse** (`Fuse_Shelf`): placed at 1.27 m on the left shelf (`FuseSpawn_Shelf`), designed for **ray / near-far grab** so standing and seated players can spot and retrieve it comfortably.
    - Every fuse emits a 3D positioned electric hum (`SpatialAudioEmitter` with a procedural 60 Hz fallback) and automatically respawns to its origin if dropped out of bounds or left out of reach on the floor for 6 seconds.
 3. **Fuse Box (3 Snap Sockets)** — `FuseBoxController.cs`, `FuseSocketInteractor.cs`
    - Mounted at `FuseBoxAnchor`. Uses a custom `FuseSocketInteractor` subclass of `XRSocketInteractor` that filters strictly for `FuseItem`, preventing the flashlight from snapping into a fuse bay.
@@ -27,7 +27,7 @@ All interactions in **Lights Out** live in `Assets/_Game/Interactions/` and are 
 5. **Door Keypad & Escape Door (Poke Input + Win Screen)** — `DoorKeypad.cs`, `DoorKeypadButton.cs`, `EscapeDoorController.cs`
    - Mounted at `KeypadAnchor`. Displays `NO POWER` until the breaker latches ON.
    - 12 physical 3D poke buttons (`1–9`, `CLR`, `0`, `OK`), each **25 × 25 mm** with **13 mm clear spacing** (exceeding the ≥ 22 mm / ≥ 12 mm brief guideline), using `XRPokeFilter` (`NegativeZ` poke axis) + `XRSimpleInteractable` so both finger poke and ray click work.
-   - Checks input against Member B's shared constant `PuzzleSettings.DoorCode` (`"4071"`), respects `GameUIBridge.IsPaused`, animates physical 6 mm button depression, and gives red/green LED + audio feedback.
+   - Checks input against Member B's shared randomized 4-digit code `PuzzleSettings.DoorCode` (which spawns at a random unobstructed spot on the room walls each run and stays visible once revealed or when the room lights turn on), respects `GameUIBridge.IsPaused`, animates physical 6 mm button depression, and gives red/green LED + audio feedback.
    - On the correct code, `EscapeDoorController` smoothly swings `Room/DoorPivot` outward (`-95°` around Y), plays `Room/Audio/DoorCreak`, calls `GameUIBridge.NotifyGameWon()`, and presents `WinPanel` with the player's escape time and a `PLAY AGAIN` button.
 
 ### Consistent Feedback & Haptics (`InteractableFeedback.cs`)

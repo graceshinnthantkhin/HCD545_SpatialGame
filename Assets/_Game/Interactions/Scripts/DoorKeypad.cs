@@ -58,6 +58,18 @@ namespace LightsOut.Interactions
 
             if (statusLed && statusLed.sharedMaterial)
                 statusLed.sharedMaterial.EnableKeyword("_EMISSION");
+
+            if (displayLabel)
+            {
+                displayLabel.alignment = TextAlignmentOptions.Center;
+                displayLabel.textWrappingMode = TextWrappingModes.NoWrap;
+                displayLabel.enableAutoSizing = true;
+                displayLabel.fontSizeMin = 0.06f;
+                displayLabel.fontSizeMax = 0.20f;
+                displayLabel.margin = Vector4.zero;
+                displayLabel.rectTransform.sizeDelta = new Vector2(0.124f, 0.034f);
+                displayLabel.transform.localPosition = new Vector3(0f, 0.084f, 0.0115f);
+            }
         }
 
         private void Start()
