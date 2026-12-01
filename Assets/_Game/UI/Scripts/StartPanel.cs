@@ -44,6 +44,7 @@ namespace LightsOut.UI
         {
             if (!m_Comfort) m_Comfort = FindFirstObjectByType<ComfortSettings>();
             if (!m_Notice) m_Notice = FindFirstObjectByType<NoticePanel>();
+            UIButtonFeedback.AttachTo(gameObject);
             m_StartButton.onClick.AddListener(OnStart);
             m_SeatedButton.onClick.AddListener(OnSeated);
         }

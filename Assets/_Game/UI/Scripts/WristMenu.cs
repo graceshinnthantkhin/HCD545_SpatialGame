@@ -57,6 +57,7 @@ namespace LightsOut.UI
             if (!m_PalmUp) m_PalmUp = GetComponent<PalmUpDetector>();
             if (!m_Follower) m_Follower = GetComponent<WristAnchorFollower>();
 
+            UIButtonFeedback.AttachTo(gameObject);
             m_PauseButton.onClick.AddListener(OnPause);
             m_HintButton.onClick.AddListener(OnHint);
             m_SeatedButton.onClick.AddListener(OnSeated);
