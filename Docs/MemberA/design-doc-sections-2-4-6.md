@@ -9,7 +9,7 @@ All interactions in **Lights Out** live in `Assets/_Game/Interactions/` and are 
 ### Core Interaction Loop
 1. **Flashlight (Direct Grab + Shake-to-Recharge)** — `ShakeFlashlight.cs`
    - Located on the front table (`FlashlightSpawn`). Grabbing it notifies `GameUIBridge.NotifyFlashlightGrabbed()`, unlocking Step 1 of Member C's onboarding Start Panel.
-   - Carries a Spot Light (`Intensity 12`, `Range 8`, `Spot Angle 48°`, warm white, soft shadows) with Member B's `FlashlightBeam` component so hidden clues and the wall door code (`4071`) reveal inside the beam.
+   - Carries a Spot Light (`Intensity 12`, `Range 8`, `Spot Angle 48°`, warm white, soft shadows) with Member B's `FlashlightBeam` component so hidden clues and the randomized 4-digit wall door code (`PuzzleSettings.DoorCode`) reveal inside the beam.
    - Respawns safely onto the table if dropped out of room bounds.
 2. **3 Fuses (Direct Grab, Ray Grab, Drawer Hide & Respawn)** — `FuseItem.cs`, `SlidingDrawer.cs`
    - **Table fuse** (`Fuse_Table`): direct grab in front of the player.
@@ -27,7 +27,7 @@ All interactions in **Lights Out** live in `Assets/_Game/Interactions/` and are 
 5. **Door Keypad & Escape Door (Poke Input + Win Screen)** — `DoorKeypad.cs`, `DoorKeypadButton.cs`, `EscapeDoorController.cs`
    - Mounted at `KeypadAnchor`. Displays `NO POWER` until the breaker latches ON.
    - 12 physical 3D poke buttons (`1–9`, `CLR`, `0`, `OK`), each **25 × 25 mm** with **13 mm clear spacing** (exceeding the ≥ 22 mm / ≥ 12 mm brief guideline), using `XRPokeFilter` (`NegativeZ` poke axis) + `XRSimpleInteractable` so both finger poke and ray click work.
-   - Checks input against Member B's shared constant `PuzzleSettings.DoorCode` (`"4071"`), respects `GameUIBridge.IsPaused`, animates physical 6 mm button depression, and gives red/green LED + audio feedback.
+   - Checks input against Member B's shared randomized 4-digit code `PuzzleSettings.DoorCode` (which spawns at a random unobstructed spot on the room walls each run and stays visible once revealed or when the room lights turn on), respects `GameUIBridge.IsPaused`, animates physical 6 mm button depression, and gives red/green LED + audio feedback.
    - On the correct code, `EscapeDoorController` smoothly swings `Room/DoorPivot` outward (`-95°` around Y), plays `Room/Audio/DoorCreak`, calls `GameUIBridge.NotifyGameWon()`, and presents `WinPanel` with the player's escape time and a `PLAY AGAIN` button.
 
 ### Consistent Feedback & Haptics (`InteractableFeedback.cs`)
