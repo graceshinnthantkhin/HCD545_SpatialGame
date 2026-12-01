@@ -150,8 +150,8 @@ namespace LightsOut.UI.Editor
             var start = go.AddComponent<StartPanel>();
 
             // 460 x 400 mm read at ~0.85 m: goal and controls on top, then the two onboarding steps.
-            // (If you change this layout, GameUI.prefab in the scene is already wired; rebuilding the
-            // prefab drops the scene's override of StartPanel.m_Flashlight, which then falls back to name search.)
+            // GameUI.prefab already matches this layout. Rebuilding the prefab may give its objects new
+            // IDs and lose the scene's StartPanel.m_Flashlight link; StartPanel then finds the flashlight by name.
             var canvas = Canvas(go.transform, "Canvas", new Vector2(460f, 400f), new Vector2(0.5f, 0.5f));
             var panel = Panel(canvas, "Panel");
 
