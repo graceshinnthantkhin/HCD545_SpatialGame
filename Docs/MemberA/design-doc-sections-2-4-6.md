@@ -14,7 +14,7 @@ All interactions in **Lights Out** live in `Assets/_Game/Interactions/` and are 
 2. **3 Fuses (Direct Grab, Ray Grab, Drawer Hide & Respawn)** — `FuseItem.cs`, `SlidingDrawer.cs`
    - **Table fuse** (`Fuse_Table`): direct grab in front of the player.
    - **Drawer fuse** (`Fuse_Drawer`): hidden inside `SlidingDrawer` at `DrawerAnchor`. Pulling the drawer handle along local `+Z` (0 to 0.34 m) slides the tray out toward the player with tactile haptic ticks every 5.5 cm. The hidden fuse stays locked/non-grabbable until the drawer opens past 12 cm so it cannot be ray-grabbed through closed wood.
-   - **High shelf fuse** (`Fuse_Shelf`): perched at 1.74 m on the left shelf (`FuseSpawn_Shelf`), designed specifically for **ray / near-far grab** so standing and seated players can retrieve it comfortably.
+   - **Shelf fuse** (`Fuse_Shelf`): placed at 1.27 m on the left shelf (`FuseSpawn_Shelf`), designed for **ray / near-far grab** so standing and seated players can spot and retrieve it comfortably.
    - Every fuse emits a 3D positioned electric hum (`SpatialAudioEmitter` with a procedural 60 Hz fallback) and automatically respawns to its origin if dropped out of bounds or left out of reach on the floor for 6 seconds.
 3. **Fuse Box (3 Snap Sockets)** — `FuseBoxController.cs`, `FuseSocketInteractor.cs`
    - Mounted at `FuseBoxAnchor`. Uses a custom `FuseSocketInteractor` subclass of `XRSocketInteractor` that filters strictly for `FuseItem`, preventing the flashlight from snapping into a fuse bay.
