@@ -18,7 +18,12 @@ namespace LightsOut.UI
 
         void Awake()
         {
-            if (m_Panel) m_Panel.SetActive(false);
+            if (!m_Panel) return;
+            // Messages float in front of the player: never let them catch a ray meant for the room behind.
+            if (!m_Panel.TryGetComponent(out CanvasGroup group)) group = m_Panel.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            group.interactable = false;
+            m_Panel.SetActive(false);
         }
 
         void OnEnable() => XRRig.AssignEventCamera(gameObject);

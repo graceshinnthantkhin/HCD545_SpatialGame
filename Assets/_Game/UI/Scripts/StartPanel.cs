@@ -14,6 +14,19 @@ namespace LightsOut.UI
     /// </summary>
     public class StartPanel : MonoBehaviour
     {
+        /// <summary>
+        /// The goal and the controls, shown on the start panel (set by the UI builder). First playtest:
+        /// a first-time player didn't know what to do or how, so both are spelled out before START.
+        /// </summary>
+        public const string HowToPlay =
+            "You wake up in the dark. Get the power back on and escape.\n" +
+            "<color=#FFF2DB><b>Goal:</b></color> find 3 humming fuses, plug them into the fuse box, pull the breaker, " +
+            "then find the door code with your flashlight and type it on the keypad.\n" +
+            "<color=#FFF2DB><b>Grab:</b></color> hold the side grip button. Hands: pinch thumb and finger.\n" +
+            "<color=#FFF2DB><b>Move:</b></color> thumbstick forward, aim, let go. Left or right to turn.\n" +
+            "<color=#FFF2DB><b>Press:</b></color> touch it with a finger, or point and pull the trigger.\n" +
+            "<color=#E8A33A>Best with controllers.</color> Stuck? Hints pop up on their own.";
+
         [Header("Parts (set by the UI builder)")]
         [SerializeField] GameObject m_Panel;
         [SerializeField] TMP_Text m_Step1Text;
@@ -151,8 +164,8 @@ namespace LightsOut.UI
             m_Panel.SetActive(false);
             GameUIBridge.MarkStarted();
             if (m_Notice)
-                m_Notice.ShowTimed("Menu",
-                    "Turn your left palm toward your face (or press the left menu button) to open the menu.", 6f);
+                m_Notice.ShowTimed("Your goal",
+                    HintSystem.ObjectiveLine() + "\nMenu: turn your left palm toward your face, or press the left menu button.", 8f);
         }
     }
 }

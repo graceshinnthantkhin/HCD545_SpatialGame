@@ -149,19 +149,24 @@ namespace LightsOut.UI.Editor
             SetFloat(follow, "m_FollowAngle", 40f);
             var start = go.AddComponent<StartPanel>();
 
-            // 420 x 300 mm read at ~0.85 m.
-            var canvas = Canvas(go.transform, "Canvas", new Vector2(420f, 300f), new Vector2(0.5f, 0.5f));
+            // 460 x 400 mm read at ~0.85 m: goal and controls on top, then the two onboarding steps.
+            // GameUI.prefab already matches this layout. Rebuilding the prefab may give its objects new
+            // IDs and lose the scene's StartPanel.m_Flashlight link; StartPanel then finds the flashlight by name.
+            var canvas = Canvas(go.transform, "Canvas", new Vector2(460f, 400f), new Vector2(0.5f, 0.5f));
             var panel = Panel(canvas, "Panel");
 
-            Label(panel, "Title", "LIGHTS OUT", 30f, new Vector2(0, 118), new Vector2(390, 40), TextColor, FontStyles.Bold);
-            Label(panel, "Story", "You wake up in the dark. Find 3 humming fuses, bring the power back, and escape.",
-                13f, new Vector2(0, 78), new Vector2(380, 40), MutedTextColor);
-            var step1 = Label(panel, "Step1", "1. Grab the flashlight on the table", 16f, new Vector2(0, 34), new Vector2(380, 26), TextColor);
+            Label(panel, "Title", "LIGHTS OUT", 30f, new Vector2(0, 172), new Vector2(430, 40), TextColor, FontStyles.Bold);
+            var howTo = Label(panel, "Story", StartPanel.HowToPlay, 12f, new Vector2(0, 76), new Vector2(420, 146), MutedTextColor);
+            howTo.alignment = TextAlignmentOptions.TopLeft;
+            howTo.enableAutoSizing = true; // shrinks (never below 9 mm) rather than spill onto the steps
+            howTo.fontSizeMin = 9f;
+            howTo.fontSizeMax = 12f;
+            var step1 = Label(panel, "Step1", "1. Grab the flashlight on the table", 16f, new Vector2(0, -10), new Vector2(380, 26), TextColor);
             var step2 = Label(panel, "Step2", "2. Poke START with your finger\n(or point at it and pull the trigger)", 14f,
-                new Vector2(0, -2), new Vector2(380, 40), TextColor);
-            var startBtn = Button(panel, "Start", "...", new Vector2(0, -62), new Vector2(160f, 60f), PrimaryColor, 22f);
+                new Vector2(0, -44), new Vector2(380, 40), TextColor);
+            var startBtn = Button(panel, "Start", "...", new Vector2(0, -104), new Vector2(160f, 60f), PrimaryColor, 22f);
             startBtn.label.color = new Color(0.08f, 0.06f, 0.04f);
-            var seated = Button(panel, "Seated", "Playing standing", new Vector2(0, -122), new Vector2(160f, 36f), ButtonColor, 12f);
+            var seated = Button(panel, "Seated", "Playing standing", new Vector2(0, -160), new Vector2(160f, 36f), ButtonColor, 12f);
 
             Set(start, "m_Panel", panel.gameObject);
             Set(start, "m_Step1Text", step1);
