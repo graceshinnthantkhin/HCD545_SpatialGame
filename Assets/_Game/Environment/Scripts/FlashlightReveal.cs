@@ -41,18 +41,20 @@ namespace LightsOut.Environment
             public float MaxJitter;
         }
 
-        // Verified clear plaster areas across all 4 walls of the 3 m x 3 m room (RoomHalf = 1.5 m),
-        // keeping clear of the door frame, fuse/keypad pillars, high shelf, nightstand, warning text, and window.
+        // Clear plaster areas of the 3 m x 3 m room (RoomHalf = 1.5 m), each checked for a clear line of
+        // sight from where the player stands (the origin). Avoided: the fuse-box and keypad pillars
+        // (they hid "left of door"), the picture frame (right wall, z 0.4-0.8), the clock and dragged
+        // handprints (left wall, z -0.5 to -1.0), the tall shelf's corner, the corridor opening
+        // (right wall, z -1.35 to -0.55), the window, and the "IT'S BEHIND YOU" text (front, right, y 1.88).
         static readonly WallSpot[] s_DoorCodeSpots =
         {
-            new WallSpot { Name = "Front Wall (above door)",   LocalPos = new Vector3( 0.00f, 2.26f,  1.475f), RotY =   0f, HorizontalAxis = Vector3.right,   MaxJitter = 0.06f },
-            new WallSpot { Name = "Front Wall (right of door)", LocalPos = new Vector3( 0.98f, 1.62f,  1.475f), RotY =   0f, HorizontalAxis = Vector3.right,   MaxJitter = 0.12f },
-            new WallSpot { Name = "Front Wall (left of door)",  LocalPos = new Vector3(-0.98f, 1.62f,  1.475f), RotY =   0f, HorizontalAxis = Vector3.right,   MaxJitter = 0.12f },
-            new WallSpot { Name = "Right Wall (front)",         LocalPos = new Vector3( 1.475f, 1.55f, 0.55f), RotY =  90f, HorizontalAxis = Vector3.forward, MaxJitter = 0.18f },
-            new WallSpot { Name = "Right Wall (above dresser)", LocalPos = new Vector3( 1.475f, 1.88f, 0.08f), RotY =  90f, HorizontalAxis = Vector3.forward, MaxJitter = 0.14f },
-            new WallSpot { Name = "Left Wall (front)",          LocalPos = new Vector3(-1.475f, 1.55f, 0.92f), RotY = -90f, HorizontalAxis = Vector3.forward, MaxJitter = 0.14f },
-            new WallSpot { Name = "Left Wall (back)",           LocalPos = new Vector3(-1.475f, 1.58f, -0.68f), RotY = -90f, HorizontalAxis = Vector3.forward, MaxJitter = 0.22f },
-            new WallSpot { Name = "Back Wall (left of window)", LocalPos = new Vector3(-0.68f, 1.58f, -1.475f), RotY = 180f, HorizontalAxis = Vector3.right,   MaxJitter = 0.20f },
+            new WallSpot { Name = "Front Wall (above door)",       LocalPos = new Vector3( 0.00f, 2.26f,  1.475f), RotY =   0f, HorizontalAxis = Vector3.right,   MaxJitter = 0.06f },
+            new WallSpot { Name = "Front Wall (right of door, low)", LocalPos = new Vector3( 1.08f, 1.42f,  1.475f), RotY =   0f, HorizontalAxis = Vector3.right,   MaxJitter = 0.06f },
+            new WallSpot { Name = "Front Wall (left, high)",       LocalPos = new Vector3(-1.15f, 1.78f,  1.475f), RotY =   0f, HorizontalAxis = Vector3.right,   MaxJitter = 0.05f },
+            new WallSpot { Name = "Right Wall (above dresser)",    LocalPos = new Vector3( 1.475f, 1.88f, 0.08f), RotY =  90f, HorizontalAxis = Vector3.forward, MaxJitter = 0.12f },
+            new WallSpot { Name = "Left Wall (above the shelf)",   LocalPos = new Vector3(-1.475f, 1.98f, 0.20f), RotY = -90f, HorizontalAxis = Vector3.forward, MaxJitter = 0.10f },
+            new WallSpot { Name = "Left Wall (back corner, low)",  LocalPos = new Vector3(-1.475f, 1.30f, -1.22f), RotY = -90f, HorizontalAxis = Vector3.forward, MaxJitter = 0.06f },
+            new WallSpot { Name = "Back Wall (left of window)",    LocalPos = new Vector3(-0.68f, 1.62f, -1.475f), RotY = 180f, HorizontalAxis = Vector3.right,   MaxJitter = 0.12f },
         };
 
         TMP_Text[] _texts;
