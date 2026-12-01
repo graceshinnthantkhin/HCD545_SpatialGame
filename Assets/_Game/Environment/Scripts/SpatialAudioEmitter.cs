@@ -29,6 +29,10 @@ namespace LightsOut.Environment
         [SerializeField, Min(0.1f)] float maxDistance = 6f;
         [SerializeField] Vector2 pitchRange = new Vector2(1f, 1f);
 
+        [Tooltip("How many clips one Play() makes (e.g. 3 knocks).")]
+        [SerializeField, Min(1)] int repeat = 1;
+        [SerializeField] Vector2 repeatGap = new Vector2(0.3f, 0.45f);
+
         [Tooltip("Seconds between plays in RandomInterval mode.")]
         [SerializeField] Vector2 intervalRange = new Vector2(8f, 20f);
 
@@ -66,11 +70,26 @@ namespace LightsOut.Environment
         /// <summary>Plays a clip now. Hook this to UnityEvents (e.g. the door opening).</summary>
         public void Play()
         {
+            if (repeat > 1) { StartCoroutine(PlaySeries()); return; }
             var clip = PickClip();
             if (!clip) return;
             _source.clip = clip;
             _source.pitch = Random.Range(pitchRange.x, pitchRange.y);
             _source.Play();
+        }
+
+        System.Collections.IEnumerator PlaySeries()
+        {
+            for (int i = 0; i < repeat; i++)
+            {
+                var clip = PickClip();
+                if (clip)
+                {
+                    _source.pitch = Random.Range(pitchRange.x, pitchRange.y);
+                    _source.PlayOneShot(clip, volume);
+                }
+                yield return new WaitForSeconds(Random.Range(repeatGap.x, repeatGap.y));
+            }
         }
 
         public void Stop() => _source.Stop();

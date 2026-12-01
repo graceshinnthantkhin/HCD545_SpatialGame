@@ -23,6 +23,8 @@ namespace LightsOut.Environment
         [SerializeField] HauntedTV tv;
         [SerializeField] SpatialAudioEmitter knock;
         [SerializeField] Transform door;
+        [SerializeField] MovingSoundPath corridorSteps;
+        [SerializeField] AudioClip[] bangClips;
 
         AudioSource _ear, _heart, _bang;
         int _level;
@@ -71,6 +73,9 @@ namespace LightsOut.Environment
                     StartCoroutine(Rattle(door, 1.2f, 1.5f));
                     break;
                 case 2:
+                    // Footsteps walk down the dark corridor toward the room... and stop.
+                    if (corridorSteps) corridorSteps.Play();
+                    yield return new WaitForSeconds(9f);
                     if (tv) tv.ForceOn(6f);
                     if (extreme && figure) figure.SetApproach(true);
                     yield return new WaitForSeconds(4f);
@@ -120,10 +125,13 @@ namespace LightsOut.Environment
         {
             yield return new WaitForSeconds(9f); // after the power-on jump scare and the first knock
             var bang = Source(ref _bang, ProceduralHorrorAudio.Kind.Knock, door, false, 1f);
+            bang.minDistance = 0.8f;
+            bang.maxDistance = 10f;
             for (int i = 0; i < 4; i++)
             {
-                bang.pitch = Random.Range(0.75f, 0.95f);
-                bang.Play();
+                bang.pitch = Random.Range(0.85f, 1.0f);
+                if (bangClips != null && bangClips.Length > 0) bang.PlayOneShot(bangClips[Random.Range(0, bangClips.Length)], 1f);
+                else bang.Play();
                 StartCoroutine(Rattle(door, 0.9f, 3f));
                 Haptic(0.25f, 0.15f);
                 yield return new WaitForSeconds(Random.Range(1.1f, 1.8f));

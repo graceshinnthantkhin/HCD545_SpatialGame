@@ -43,6 +43,10 @@ List every asset that ends up in the project (models, textures, sounds, music, f
 | Poly Haven: russian_food_cans_01 | https://polyhaven.com/a/russian_food_cans_01 | CC0 (public domain) | Food cans (clutter) |
 | 3D Horror Game Monster (Idle pose + skin texture) | https://opengameart.org/content/3d-horror-game-monster (HorrorGameMaker.com) | CC0 (public domain) | Shadow figure and ghost behind the chair |
 | Generated sounds and textures (drone, whispers, creaks, knocks, lullaby, handprints, footprints, TV static) | Made in code by the group (`ProceduralHorrorAudio.cs`, `RoomScares.cs`) | Original | Horror audio and decals |
+| 100 CC0 metal and wood SFX (rubberduck) | https://opengameart.org/content/100-cc0-metal-and-wood-sfx | CC0 (public domain) | Knocks, door slams, creaks, pick-up and drop sounds |
+| Horror Hit Soundpack 1 (4 stingers) | https://opengameart.org/content/horror-hit-soundpack-1 | CC0 (public domain) | Creature stingers |
+| 50 RPG sound effects (Kenney) | https://opengameart.org/content/50-rpg-sound-effects | CC0 (public domain) | Footsteps, creaks, cloth, metal click/latch |
+| Creaky door hinge | https://opengameart.org/content/creaky-door-hinge-spooky | CC0 (public domain) | Door opening creak |
 | Poly Haven: decrepit_wallpaper (texture) | https://polyhaven.com/a/decrepit_wallpaper | CC0 (public domain) | Walls |
 | Poly Haven: dark_wooden_planks (texture) | https://polyhaven.com/a/dark_wooden_planks | CC0 (public domain) | Floor |
 | Poly Haven: damaged_plaster (texture) | https://polyhaven.com/a/damaged_plaster | CC0 (public domain) | Ceiling |

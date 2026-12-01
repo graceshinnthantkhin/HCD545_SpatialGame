@@ -224,8 +224,8 @@ namespace LightsOut.Environment.Editor
             // A warning on the right wall, near the window side of the room.
             var warn = new GameObject("WarningReveal");
             warn.transform.SetParent(room, false);
-            warn.transform.localPosition = new Vector3(1.49f, 1.75f, -0.55f);
-            warn.transform.localRotation = Quaternion.Euler(0, 90f, 0);
+            warn.transform.localPosition = new Vector3(0.98f, 1.88f, 1.49f); // front wall, right of the door
+            warn.transform.localRotation = Quaternion.identity;
             warn.AddComponent<FlashlightReveal>();
             var w = BloodText(warn.transform, "Text", "IT'S BEHIND YOU", 1.1f, new Vector2(1.0f, 0.25f));
             w.transform.localRotation = Quaternion.Euler(0, 0, 4f);
