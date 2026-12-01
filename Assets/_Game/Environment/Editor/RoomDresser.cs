@@ -65,7 +65,7 @@ namespace LightsOut.Environment.Editor
                 Position = new Vector3(-1.49f, 1.75f, -0.7f), Yaw = 90f, Fit = Fit.Width, Size = 0.32f,
                 Pivot = Pivot.Back, Collider = false },
             new Dressing { Name = "RustedCan", Model = "can_rusted",
-                Position = new Vector3(0.78f, 0f, 1.25f), Yaw = 30f, Size = 0.15f },
+                Position = new Vector3(0.78f, 0f, 1.25f), Yaw = 30f, Size = 0.15f, Static = false },
             new Dressing { Name = "FoodCans", Model = "russian_food_cans_01",
                 Position = new Vector3(0.85f, 0f, -0.48f), Yaw = 70f, Size = 0.085f },
             new Dressing { Name = "CeilingLamp", Model = "hanging_industrial_lamp",

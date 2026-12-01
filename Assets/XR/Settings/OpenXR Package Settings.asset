@@ -35,7 +35,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5019471fb2174e5c852ecd4047163007, type: 3}
   m_Name: HandInteractionProfile Standalone
   m_EditorClassIdentifier: Unity.XR.OpenXR::UnityEngine.XR.OpenXR.Features.Interactions.HandInteractionProfile
-  m_enabled: 0
+  m_enabled: 1
   nameUi: Hand Interaction Profile
   version: 0.0.1
   featureIdInternal: com.unity.openxr.feature.input.handinteraction
@@ -195,7 +195,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b3aced3429e5911458f4da2dac9d0f29, type: 3}
   m_Name: MetaHandTrackingAim Standalone
   m_EditorClassIdentifier: Unity.XR.Hands::UnityEngine.XR.Hands.OpenXR.MetaHandTrackingAim
-  m_enabled: 0
+  m_enabled: 1
   nameUi: Meta Hand Tracking Aim
   version: 0.0.1
   featureIdInternal: com.unity.openxr.feature.input.metahandtrackingaim
@@ -239,7 +239,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b3aced3429e5911458f4da2dac9d0f29, type: 3}
   m_Name: MetaHandTrackingAim Android
   m_EditorClassIdentifier: Unity.XR.Hands::UnityEngine.XR.Hands.OpenXR.MetaHandTrackingAim
-  m_enabled: 0
+  m_enabled: 1
   nameUi: Meta Hand Tracking Aim
   version: 0.0.1
   featureIdInternal: com.unity.openxr.feature.input.metahandtrackingaim
@@ -305,7 +305,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6096094d69d82cc40947df806f66ab34, type: 3}
   m_Name: OpenXRCompositionLayersFeature Android
   m_EditorClassIdentifier: Unity.XR.OpenXR::UnityEngine.XR.OpenXR.Features.CompositionLayers.OpenXRCompositionLayersFeature
-  m_enabled: 0
+  m_enabled: 1
   nameUi: Composition Layers Support
   version: 1.0.0
   featureIdInternal: com.unity.openxr.feature.compositionlayers
@@ -533,7 +533,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f928d0d73a35f294fbe357ca17aa3547, type: 3}
   m_Name: MicrosoftHandInteraction Standalone
   m_EditorClassIdentifier: Unity.XR.OpenXR::UnityEngine.XR.OpenXR.Features.Interactions.MicrosoftHandInteraction
-  m_enabled: 0
+  m_enabled: 1
   nameUi: Microsoft Hand Interaction Profile
   version: 0.0.1
   featureIdInternal: com.unity.openxr.feature.input.handtracking
@@ -945,43 +945,43 @@ MonoBehaviour:
   m_Name: Android
   m_EditorClassIdentifier: Unity.XR.OpenXR::UnityEngine.XR.OpenXR.OpenXRSettings
   features:
-  - {fileID: -2631229279834942519}
-  - {fileID: -8407242750218436737}
-  - {fileID: -2927215139125863539}
-  - {fileID: 4633859167574078624}
-  - {fileID: -3452141622967721238}
-  - {fileID: -6630574743362919591}
-  - {fileID: 4055649621807061634}
+  - {fileID: 5920647361441425515}
   - {fileID: 8442467325093364038}
+  - {fileID: -8342254269721042545}
+  - {fileID: -6630574743362919591}
+  - {fileID: -3452141622967721238}
+  - {fileID: -920417396610742245}
+  - {fileID: 7234902838219199962}
   - {fileID: 5280474576969376119}
-  - {fileID: 1032262424979698380}
+  - {fileID: -8584875461994477190}
   - {fileID: 2786025357950176771}
   - {fileID: 3357740402542821160}
-  - {fileID: -7693418122318637273}
-  - {fileID: 8869583617551436385}
-  - {fileID: -8584875461994477190}
+  - {fileID: -7771910530254017970}
+  - {fileID: 4633859167574078624}
+  - {fileID: 4055649621807061634}
   - {fileID: -4562066774184717839}
-  - {fileID: 7234902838219199962}
-  - {fileID: -920417396610742245}
-  - {fileID: -8342254269721042545}
-  - {fileID: -5059570355879526345}
-  - {fileID: -125293076993401331}
+  - {fileID: 9220087553657704358}
   - {fileID: 3113484252014540715}
+  - {fileID: -4475863373128043389}
+  - {fileID: -6175867515376384191}
+  - {fileID: 6534562942443603428}
+  - {fileID: -1849462633224140680}
+  - {fileID: -125293076993401331}
   - {fileID: 8561022200502278522}
   - {fileID: 2770328016195251733}
-  - {fileID: -6175867515376384191}
-  - {fileID: 9220087553657704358}
-  - {fileID: -4475863373128043389}
-  - {fileID: 6534562942443603428}
-  - {fileID: -2081760756837038957}
-  - {fileID: 5920647361441425515}
   - {fileID: 3540797587687970642}
-  - {fileID: -1849462633224140680}
-  - {fileID: -7771910530254017970}
+  - {fileID: -2081760756837038957}
+  - {fileID: 1032262424979698380}
+  - {fileID: -2927215139125863539}
+  - {fileID: -8407242750218436737}
+  - {fileID: -5059570355879526345}
+  - {fileID: -7693418122318637273}
+  - {fileID: -2631229279834942519}
+  - {fileID: 8869583617551436385}
   - {fileID: 3661577344444748446}
   customLoaderName: 
   m_renderMode: 1
-  m_latencyOptimization: 0
+  m_latencyOptimization: 1
   m_autoColorSubmissionMode: 1
   m_colorSubmissionModes:
     m_List: 00000000
@@ -991,7 +991,7 @@ MonoBehaviour:
   m_symmetricProjection: 0
   m_optimizeMultiviewRenderRegions: 0
   m_multiviewRenderRegionsOptimizationMode: 0
-  m_hasMigratedMultiviewRenderRegionSetting: 0
+  m_hasMigratedMultiviewRenderRegionSetting: 1
   m_foveatedRenderingApi: 0
   m_useOpenXRPredictedTime: 0
 --- !u!114 &793856183151228958
@@ -1029,7 +1029,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f928d0d73a35f294fbe357ca17aa3547, type: 3}
   m_Name: MicrosoftHandInteraction Android
   m_EditorClassIdentifier: Unity.XR.OpenXR::UnityEngine.XR.OpenXR.Features.Interactions.MicrosoftHandInteraction
-  m_enabled: 0
+  m_enabled: 1
   nameUi: Microsoft Hand Interaction Profile
   version: 0.0.1
   featureIdInternal: com.unity.openxr.feature.input.handtracking
@@ -1140,7 +1140,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5019471fb2174e5c852ecd4047163007, type: 3}
   m_Name: HandInteractionProfile Android
   m_EditorClassIdentifier: Unity.XR.OpenXR::UnityEngine.XR.OpenXR.Features.Interactions.HandInteractionProfile
-  m_enabled: 0
+  m_enabled: 1
   nameUi: Hand Interaction Profile
   version: 0.0.1
   featureIdInternal: com.unity.openxr.feature.input.handinteraction
@@ -1410,7 +1410,7 @@ MonoBehaviour:
   lateLatchingDebug: 0
   optimizeMultiviewRenderRegions: 0
   m_multiviewRenderRegionsOptimizationMode: 0
-  m_hasMigratedMultiviewRenderRegions: 0
+  m_hasMigratedMultiviewRenderRegions: 1
   spacewarpMotionVectorTextureFormat: 0
 --- !u!114 &4960244276099940666
 MonoBehaviour:
@@ -1628,39 +1628,39 @@ MonoBehaviour:
   m_Name: Standalone
   m_EditorClassIdentifier: Unity.XR.OpenXR::UnityEngine.XR.OpenXR.OpenXRSettings
   features:
-  - {fileID: -8197799962875018023}
-  - {fileID: -1559156485068031424}
-  - {fileID: 1955894638594763960}
+  - {fileID: -4674995268558043864}
   - {fileID: -3727286288914443129}
-  - {fileID: -4858740655283818563}
-  - {fileID: -1543186607612931055}
+  - {fileID: 1955894638594763960}
+  - {fileID: 3516324382273362138}
+  - {fileID: 3415739073411953206}
   - {fileID: -6171006280065096270}
-  - {fileID: -4220531859605176588}
+  - {fileID: -1347313365016710950}
   - {fileID: -8595711928803724045}
   - {fileID: 1479222454437567073}
-  - {fileID: 4960244276099940666}
-  - {fileID: 7605218296157183360}
-  - {fileID: 7678716625059455426}
-  - {fileID: -6658332703607843244}
-  - {fileID: -1347313365016710950}
-  - {fileID: -2201015136980316000}
-  - {fileID: 3415739073411953206}
-  - {fileID: 3516324382273362138}
   - {fileID: -190720875500178203}
-  - {fileID: -8538376795446274389}
-  - {fileID: -9107843962304956521}
+  - {fileID: 4960244276099940666}
+  - {fileID: -8089260084072199926}
+  - {fileID: -4858740655283818563}
+  - {fileID: -2201015136980316000}
+  - {fileID: -6235630490778915391}
   - {fileID: 2893364972116044887}
+  - {fileID: 793856183151228958}
+  - {fileID: -8043159016145288155}
+  - {fileID: -401308136131061222}
+  - {fileID: 527400766094290955}
+  - {fileID: -9107843962304956521}
   - {fileID: -2269921815598610920}
   - {fileID: -5276910151013666348}
-  - {fileID: -8043159016145288155}
-  - {fileID: -6235630490778915391}
-  - {fileID: 793856183151228958}
-  - {fileID: -401308136131061222}
-  - {fileID: 2361317375754638509}
-  - {fileID: -4674995268558043864}
   - {fileID: 3755251867221369086}
-  - {fileID: 527400766094290955}
-  - {fileID: -8089260084072199926}
+  - {fileID: 2361317375754638509}
+  - {fileID: -4220531859605176588}
+  - {fileID: -1543186607612931055}
+  - {fileID: -1559156485068031424}
+  - {fileID: -8538376795446274389}
+  - {fileID: 7605218296157183360}
+  - {fileID: -8197799962875018023}
+  - {fileID: 7678716625059455426}
+  - {fileID: -6658332703607843244}
   - {fileID: -8449379459900242733}
   customLoaderName: 
   m_renderMode: 1
@@ -1674,7 +1674,7 @@ MonoBehaviour:
   m_symmetricProjection: 0
   m_optimizeMultiviewRenderRegions: 0
   m_multiviewRenderRegionsOptimizationMode: 0
-  m_hasMigratedMultiviewRenderRegionSetting: 0
+  m_hasMigratedMultiviewRenderRegionSetting: 1
   m_foveatedRenderingApi: 0
   m_useOpenXRPredictedTime: 0
 --- !u!114 &8869583617551436385

@@ -33,6 +33,16 @@ namespace LightsOut.Environment.Editor
         {
             if (!assetPath.StartsWith(Folder)) return;
             var importer = (ModelImporter)assetImporter;
+            if (assetPath.Contains("/HorrorMonster/"))
+            {
+                // The CC0 creature keeps its idle animation (legacy, looped by an Animation component).
+                importer.importCameras = false;
+                importer.importLights = false;
+                importer.importAnimation = true;
+                importer.animationType = ModelImporterAnimationType.Legacy;
+                importer.meshCompression = ModelImporterMeshCompression.Medium;
+                return;
+            }
             importer.importCameras = false;
             importer.importLights = false;
             importer.importAnimation = false;

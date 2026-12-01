@@ -41,6 +41,8 @@ List every asset that ends up in the project (models, textures, sounds, music, f
 | Poly Haven: wall_clock | https://polyhaven.com/a/wall_clock | CC0 (public domain) | Stopped wall clock |
 | Poly Haven: can_rusted | https://polyhaven.com/a/can_rusted | CC0 (public domain) | Rusted can (clutter) |
 | Poly Haven: russian_food_cans_01 | https://polyhaven.com/a/russian_food_cans_01 | CC0 (public domain) | Food cans (clutter) |
+| 3D Horror Game Monster (Idle pose + skin texture) | https://opengameart.org/content/3d-horror-game-monster (HorrorGameMaker.com) | CC0 (public domain) | Shadow figure and ghost behind the chair |
+| Generated sounds and textures (drone, whispers, creaks, knocks, lullaby, handprints, footprints, TV static) | Made in code by the group (`ProceduralHorrorAudio.cs`, `RoomScares.cs`) | Original | Horror audio and decals |
 | Poly Haven: decrepit_wallpaper (texture) | https://polyhaven.com/a/decrepit_wallpaper | CC0 (public domain) | Walls |
 | Poly Haven: dark_wooden_planks (texture) | https://polyhaven.com/a/dark_wooden_planks | CC0 (public domain) | Floor |
 | Poly Haven: damaged_plaster (texture) | https://polyhaven.com/a/damaged_plaster | CC0 (public domain) | Ceiling |
