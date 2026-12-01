@@ -26,7 +26,7 @@ namespace LightsOut.UI
             "One fuse is inside the drawer, one is on the high shelf (point at it and grab from afar), and one is hiding somewhere else in the room.",
             "Hold a fuse near an empty slot in the fuse box and let go. It snaps in.",
             "The breaker is beside the fuse box. Grab the handle with both hands and pull.",
-            "Look at the wall near the door while the lights are on, then type the code on the keypad.",
+            "Look around the walls while the lights are on (or sweep with the flashlight) to spot the red code, then type it on the keypad.",
             "Thanks for playing.",
         };
 

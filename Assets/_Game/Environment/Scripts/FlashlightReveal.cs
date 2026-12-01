@@ -29,6 +29,32 @@ namespace LightsOut.Environment
         [Tooltip("Also becomes clearly visible once the room lights are switched on via the breaker.")]
         [SerializeField] bool revealWhenLightsOn;
 
+        [Tooltip("Randomizes the door passcode and places it at a random clear wall spot each run.")]
+        [SerializeField] bool randomizeDoorCodeAndWallSpot = true;
+
+        struct WallSpot
+        {
+            public string Name;
+            public Vector3 LocalPos;
+            public float RotY;
+            public Vector3 HorizontalAxis;
+            public float MaxJitter;
+        }
+
+        // Verified clear plaster areas across all 4 walls of the 3 m x 3 m room (RoomHalf = 1.5 m),
+        // keeping clear of the door frame, fuse/keypad pillars, high shelf, nightstand, warning text, and window.
+        static readonly WallSpot[] s_DoorCodeSpots =
+        {
+            new WallSpot { Name = "Front Wall (above door)",   LocalPos = new Vector3( 0.00f, 2.26f,  1.475f), RotY =   0f, HorizontalAxis = Vector3.right,   MaxJitter = 0.06f },
+            new WallSpot { Name = "Front Wall (right of door)", LocalPos = new Vector3( 0.98f, 1.62f,  1.475f), RotY =   0f, HorizontalAxis = Vector3.right,   MaxJitter = 0.12f },
+            new WallSpot { Name = "Front Wall (left of door)",  LocalPos = new Vector3(-0.98f, 1.62f,  1.475f), RotY =   0f, HorizontalAxis = Vector3.right,   MaxJitter = 0.12f },
+            new WallSpot { Name = "Right Wall (front)",         LocalPos = new Vector3( 1.475f, 1.55f, 0.55f), RotY =  90f, HorizontalAxis = Vector3.forward, MaxJitter = 0.18f },
+            new WallSpot { Name = "Right Wall (above dresser)", LocalPos = new Vector3( 1.475f, 1.88f, 0.08f), RotY =  90f, HorizontalAxis = Vector3.forward, MaxJitter = 0.14f },
+            new WallSpot { Name = "Left Wall (front)",          LocalPos = new Vector3(-1.475f, 1.55f, 0.92f), RotY = -90f, HorizontalAxis = Vector3.forward, MaxJitter = 0.14f },
+            new WallSpot { Name = "Left Wall (back)",           LocalPos = new Vector3(-1.475f, 1.58f, -0.68f), RotY = -90f, HorizontalAxis = Vector3.forward, MaxJitter = 0.22f },
+            new WallSpot { Name = "Back Wall (left of window)", LocalPos = new Vector3(-0.68f, 1.58f, -1.475f), RotY = 180f, HorizontalAxis = Vector3.right,   MaxJitter = 0.20f },
+        };
+
         TMP_Text[] _texts;
         Renderer[] _renderers;
         Color[] _textColors;
@@ -46,8 +72,8 @@ namespace LightsOut.Environment
             _block = new MaterialPropertyBlock();
             _roomLighting = FindFirstObjectByType<RoomLightingController>();
 
-            // Always ensure the escape door code stays legible once found OR once room power is restored.
-            if (name.IndexOf("DoorCode", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            bool isDoorCode = name.IndexOf("DoorCode", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            if (isDoorCode)
             {
                 stayRevealed = true;
                 revealWhenLightsOn = true;
@@ -55,6 +81,22 @@ namespace LightsOut.Environment
             }
 
             _texts = GetComponentsInChildren<TMP_Text>(true);
+
+            // Generate a fresh random 4-digit passcode and place it at a random clear spot on the walls
+            if (isDoorCode && randomizeDoorCodeAndWallSpot)
+            {
+                string code = PuzzleSettings.RandomizeDoorCode();
+                for (int i = 0; i < _texts.Length; i++)
+                    _texts[i].text = code;
+
+                var spot = s_DoorCodeSpots[Random.Range(0, s_DoorCodeSpots.Length)];
+                Vector3 jitter = spot.HorizontalAxis * Random.Range(-spot.MaxJitter, spot.MaxJitter)
+                               + Vector3.up * Random.Range(-0.08f, 0.08f);
+                transform.localPosition = spot.LocalPos + jitter;
+                transform.localRotation = Quaternion.Euler(0f, spot.RotY, 0f);
+                Debug.Log($"[FlashlightReveal] Door passcode '{code}' placed on {spot.Name} at {transform.localPosition}.");
+            }
+
             _textColors = new Color[_texts.Length];
             for (int i = 0; i < _texts.Length; i++)
             {
