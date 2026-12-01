@@ -220,6 +220,17 @@ namespace LightsOut.Environment.Editor
                 var code = BloodText(codeAnchor, "Code", PuzzleSettings.DoorCode, 2.2f, new Vector2(0.9f, 0.35f));
                 code.color = new Color(0.9f, 0.12f, 0.09f, 1f);
                 code.transform.localRotation = Quaternion.Euler(0, 0, -7f);
+
+                // Teammates' fix (PR #5): the code stays readable once found, and when the lights are on.
+                var reveal = codeAnchor.GetComponent<FlashlightReveal>();
+                if (reveal)
+                {
+                    var so = new SerializedObject(reveal);
+                    so.FindProperty("stayRevealed").boolValue = true;
+                    so.FindProperty("revealWhenLightsOn").boolValue = true;
+                    so.FindProperty("fullRevealIntensity").floatValue = 0.8f;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                }
             }
 
             // A warning on the right wall, near the window side of the room.
