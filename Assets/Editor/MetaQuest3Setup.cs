@@ -151,6 +151,23 @@ namespace HCD545.Editor
             EnableOpenXRFeature(group, MetaQuestTouchProControllerProfile.featureId);
             EnableOpenXRFeature(group, OculusTouchControllerProfile.featureId);
 
+            // Enable OpenXR Hand Tracking Subsystem (by exact type to avoid duplicate featureId collision
+            // with Microsoft Hand Interaction Profile) + Meta Hand Tracking Aim + Hand Interaction Profiles
+            // so controllers and bare hands both work and switch automatically at runtime on Quest 3.
+            if (openXrSettings != null)
+            {
+                var handTracking = openXrSettings.GetFeature<UnityEngine.XR.Hands.OpenXR.HandTracking>();
+                if (handTracking != null)
+                {
+                    handTracking.enabled = true;
+                    EditorUtility.SetDirty(handTracking);
+                    Debug.Log($"[MetaQuest3Setup] Enabled HandTracking Subsystem for {group}.");
+                }
+            }
+            EnableOpenXRFeature(group, "com.unity.openxr.feature.input.metahandtrackingaim");
+            EnableOpenXRFeature(group, "com.unity.openxr.feature.input.handinteraction");
+            EnableOpenXRFeature(group, "com.unity.openxr.feature.input.handinteractionposes");
+
             if (isAndroid)
             {
                 var metaQuestFeature = EnableOpenXRFeature(group, MetaQuestFeature.featureId);
