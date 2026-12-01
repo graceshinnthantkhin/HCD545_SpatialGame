@@ -220,13 +220,24 @@ namespace LightsOut.Environment.Editor
                 var code = BloodText(codeAnchor, "Code", PuzzleSettings.DoorCode, 2.2f, new Vector2(0.9f, 0.35f));
                 code.color = new Color(0.9f, 0.12f, 0.09f, 1f);
                 code.transform.localRotation = Quaternion.Euler(0, 0, -7f);
+
+                // Teammates' fix (PR #5): the code stays readable once found, and when the lights are on.
+                var reveal = codeAnchor.GetComponent<FlashlightReveal>();
+                if (reveal)
+                {
+                    var so = new SerializedObject(reveal);
+                    so.FindProperty("stayRevealed").boolValue = true;
+                    so.FindProperty("revealWhenLightsOn").boolValue = true;
+                    so.FindProperty("fullRevealIntensity").floatValue = 0.8f;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                }
             }
 
             // A warning on the right wall, near the window side of the room.
             var warn = new GameObject("WarningReveal");
             warn.transform.SetParent(room, false);
-            warn.transform.localPosition = new Vector3(1.49f, 1.75f, -0.55f);
-            warn.transform.localRotation = Quaternion.Euler(0, 90f, 0);
+            warn.transform.localPosition = new Vector3(0.98f, 1.88f, 1.49f); // front wall, right of the door
+            warn.transform.localRotation = Quaternion.identity;
             warn.AddComponent<FlashlightReveal>();
             var w = BloodText(warn.transform, "Text", "IT'S BEHIND YOU", 1.1f, new Vector2(1.0f, 0.25f));
             w.transform.localRotation = Quaternion.Euler(0, 0, 4f);

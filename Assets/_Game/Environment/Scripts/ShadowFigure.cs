@@ -19,6 +19,8 @@ namespace LightsOut.Environment
         [Tooltip("Only appears at spots at least this many degrees away from where the player looks.")]
         [SerializeField] float minAngleFromView = 75f;
         [SerializeField] AudioSource vanishSound;
+        [Tooltip("Recorded stingers; one is picked at random each time it vanishes.")]
+        [SerializeField] AudioClip[] stingers;
         [Tooltip("2D heartbeat that plays while the figure is visible.")]
         [SerializeField] AudioSource heartbeat;
 
@@ -175,7 +177,11 @@ namespace LightsOut.Environment
         void Vanish()
         {
             SetVisible(false);
-            if (vanishSound) vanishSound.Play();
+            if (vanishSound)
+            {
+                if (stingers != null && stingers.Length > 0) vanishSound.clip = stingers[Random.Range(0, stingers.Length)];
+                vanishSound.Play();
+            }
             onVanish?.Invoke();
             _nextAppear = Time.time + Random.Range(hiddenTime.x, hiddenTime.y);
         }

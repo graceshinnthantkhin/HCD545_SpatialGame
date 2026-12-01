@@ -105,7 +105,14 @@ namespace LightsOut.Environment.Editor
             StaticBox(s, "Ceiling", new Vector3(0, h + w / 2, 0), new Vector3(2 * r, w, 2 * r), ceilingMat);
             StaticBox(s, "Wall_Back", new Vector3(0, h / 2, -r - w / 2), new Vector3(2 * r + 2 * w, h, w), wallMat);
             StaticBox(s, "Wall_Left", new Vector3(-r - w / 2, h / 2, 0), new Vector3(w, h, 2 * r), wallMat);
-            StaticBox(s, "Wall_Right", new Vector3(r + w / 2, h / 2, 0), new Vector3(w, h, 2 * r), wallMat);
+            // Right wall with an opening at the back into a long dark corridor (CorridorZ1..CorridorZ2).
+            float frontLen = r - CorridorZ2;                 // from the opening to the front wall
+            StaticBox(s, "Wall_Right_Front", new Vector3(r + w / 2, h / 2, CorridorZ2 + frontLen / 2), new Vector3(w, h, frontLen), wallMat);
+            float backLen = CorridorZ1 + r;                  // from the back wall to the opening
+            StaticBox(s, "Wall_Right_Back", new Vector3(r + w / 2, h / 2, -r + backLen / 2), new Vector3(w, h, backLen), wallMat);
+            StaticBox(s, "Wall_Right_Header", new Vector3(r + w / 2, CorridorHeight + (h - CorridorHeight) / 2, (CorridorZ1 + CorridorZ2) / 2),
+                new Vector3(w, h - CorridorHeight, CorridorZ2 - CorridorZ1), wallMat);
+            BuildCorridor(s, wallMat, floorMat, ceilingMat);
 
             // Front wall with a door opening in the middle.
             float side = r + w - DoorWidth / 2;            // width of each side segment
@@ -117,6 +124,39 @@ namespace LightsOut.Environment.Editor
                 new Vector3(DoorWidth, h - DoorHeight, w), wallMat);
 
             BuildTrim(s);
+        }
+
+        // Corridor behind the nightstand, through the right wall: 0.8 m wide, 5 m long, fading into fog.
+        internal const float CorridorZ1 = -1.35f, CorridorZ2 = -0.55f;
+        internal const float CorridorHeight = 2.1f, CorridorLength = 5.5f;
+
+        /// <summary>
+        /// A long, narrow, dark hallway leading away from the room. The puzzle stays in the room
+        /// (everything within reach), but the darkness behind the player suddenly has depth:
+        /// footsteps come down this corridor and the creature can stand at the far end.
+        /// </summary>
+        static void BuildCorridor(Transform s, Material wallMat, Material floorMat, Material ceilingMat)
+        {
+            float r = RoomHalf, w = WallThickness, len = CorridorLength, hh = CorridorHeight + 0.25f;
+            float x0 = r + w, xc = x0 + len / 2, zc = (CorridorZ1 + CorridorZ2) / 2, width = CorridorZ2 - CorridorZ1;
+            var c = Group(s, "Corridor");
+            StaticBox(c, "Corridor_Floor", new Vector3(xc, -w / 2, zc), new Vector3(len + w, w, width), floorMat);
+            StaticBox(c, "Corridor_Ceiling", new Vector3(xc, hh + w / 2, zc), new Vector3(len + w, w, width), ceilingMat);
+            StaticBox(c, "Corridor_Wall_Front", new Vector3(xc, hh / 2, CorridorZ2 + w / 2), new Vector3(len + w, hh, w), wallMat);
+            StaticBox(c, "Corridor_Wall_Back", new Vector3(xc, hh / 2, CorridorZ1 - w / 2), new Vector3(len + w, hh, w), wallMat);
+            StaticBox(c, "Corridor_End", new Vector3(x0 + len + w / 2, hh / 2, zc), new Vector3(w, hh, width + 2 * w), wallMat);
+            // A closed door far down the hall, barely visible: something came from there.
+            var wood = AssetDatabase.LoadAssetAtPath<Material>($"{MaterialFolder}/M_Wood.mat");
+            if (wood) StaticBox(c, "Corridor_FarDoor", new Vector3(x0 + len - 0.01f, 1.0f, zc), new Vector3(0.04f, 2.0f, width - 0.1f), wood);
+
+            // Points for sounds and the creature to use.
+            var marks = Group(c, "CorridorMarks");
+            for (int i = 0; i <= 5; i++)
+            {
+                var m = new GameObject($"Step_{i}").transform;
+                m.SetParent(marks, false);
+                m.localPosition = new Vector3(x0 + len - 0.4f - i * (len - 0.6f) / 5f, 0f, zc + (i % 2 == 0 ? -0.08f : 0.08f));
+            }
         }
 
         /// <summary>
@@ -135,7 +175,14 @@ namespace LightsOut.Environment.Editor
             // Skirting boards along the bottom of each wall (front wall split around the door).
             StaticBox(t, "Skirting_Back", new Vector3(0, bh / 2, -r + bd / 2), new Vector3(2 * r, bh, bd), trimMat);
             StaticBox(t, "Skirting_Left", new Vector3(-r + bd / 2, bh / 2, 0), new Vector3(bd, bh, 2 * r), trimMat);
-            StaticBox(t, "Skirting_Right", new Vector3(r - bd / 2, bh / 2, 0), new Vector3(bd, bh, 2 * r), trimMat);
+            float rf = r - CorridorZ2, rb = CorridorZ1 + r;
+            StaticBox(t, "Skirting_Right_Front", new Vector3(r - bd / 2, bh / 2, CorridorZ2 + rf / 2), new Vector3(bd, bh, rf), trimMat);
+            StaticBox(t, "Skirting_Right_Back", new Vector3(r - bd / 2, bh / 2, -r + rb / 2), new Vector3(bd, bh, rb), trimMat);
+            // Frame around the corridor opening.
+            StaticBox(t, "CorridorFrame_Front", new Vector3(r - 0.015f, CorridorHeight / 2, CorridorZ2 + 0.04f), new Vector3(0.03f, CorridorHeight, 0.08f), trimMat);
+            StaticBox(t, "CorridorFrame_Back", new Vector3(r - 0.015f, CorridorHeight / 2, CorridorZ1 - 0.04f), new Vector3(0.03f, CorridorHeight, 0.08f), trimMat);
+            StaticBox(t, "CorridorFrame_Top", new Vector3(r - 0.015f, CorridorHeight + 0.04f, (CorridorZ1 + CorridorZ2) / 2),
+                new Vector3(0.03f, 0.08f, CorridorZ2 - CorridorZ1 + 0.16f), trimMat);
             float side = r - DoorWidth / 2 - 0.08f;
             StaticBox(t, "Skirting_Front_L", new Vector3(-(r - side / 2), bh / 2, r - bd / 2), new Vector3(side, bh, bd), trimMat);
             StaticBox(t, "Skirting_Front_R", new Vector3(r - side / 2, bh / 2, r - bd / 2), new Vector3(side, bh, bd), trimMat);

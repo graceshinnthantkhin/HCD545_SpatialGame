@@ -34,6 +34,188 @@ namespace LightsOut.Environment.Editor
             AddFootprints(room);
             AddMusicBox(room);
             AddHauntingDirector(room);
+            RedesignSound(room);
+        }
+
+        // ------------------------------------------------------------ recorded sound (CC0)
+
+        const string AudioFolder = Folder + "/Audio";
+
+        static AudioClip[] Clips(string sub, string contains = null)
+        {
+            var list = new List<AudioClip>();
+            string dir = $"{AudioFolder}/{sub}";
+            if (!AssetDatabase.IsValidFolder(dir)) return list.ToArray();
+            foreach (var guid in AssetDatabase.FindAssets("t:AudioClip", new[] { dir }))
+            {
+                string p = AssetDatabase.GUIDToAssetPath(guid);
+                if (contains != null && !Path.GetFileName(p).Contains(contains)) continue;
+                list.Add(AssetDatabase.LoadAssetAtPath<AudioClip>(p));
+            }
+            return list.ToArray();
+        }
+
+        static void SetClips(SerializedObject so, string prop, AudioClip[] clips)
+        {
+            var arr = so.FindProperty(prop);
+            arr.arraySize = clips.Length;
+            for (int i = 0; i < clips.Length; i++) arr.GetArrayElementAtIndex(i).objectReferenceValue = clips[i];
+        }
+
+        /// <summary>
+        /// Mostly silence with real recorded sounds breaking it: the constant drone and radio hiss are
+        /// turned almost off, knocks/creaks/footsteps are real recordings, footsteps walk down the
+        /// corridor toward the player, creaks cross the ceiling, and every grabbable object gets
+        /// realistic pick-up and drop sounds.
+        /// </summary>
+        static void RedesignSound(Transform room)
+        {
+            if (!AssetDatabase.IsValidFolder(AudioFolder)) return;
+
+            // Quiet: a faint room tone instead of a drone, the radio silent until the music box.
+            Emitter(room, "Ambient", so => so.FindProperty("volume").floatValue = 0.12f);
+            Emitter(room, "RadioAudio", so => so.FindProperty("playMode").enumValueIndex = (int)SpatialAudioEmitter.PlayMode.Manual);
+            RemoveFallback(room, "RadioAudio");
+            Emitter(room, "Whisper_Behind", so =>
+            {
+                so.FindProperty("volume").floatValue = 0.3f;
+                so.FindProperty("intervalRange").vector2Value = new Vector2(40f, 90f);
+            });
+            Emitter(room, "Footsteps_Above", so => so.FindProperty("playMode").enumValueIndex = (int)SpatialAudioEmitter.PlayMode.Manual);
+            RemoveFallback(room, "Footsteps_Above");
+
+            // Real knocks (3 in a row) and a real creaking door.
+            Emitter(room, "DoorKnock", so =>
+            {
+                SetClips(so, "clips", Clips("Knock"));
+                so.FindProperty("repeat").intValue = 3;
+            });
+            RemoveFallback(room, "DoorKnock");
+            Emitter(room, "DoorCreak", so => SetClips(so, "clips", Clips("Creak", "creaky_door")));
+            RemoveFallback(room, "DoorCreak");
+
+            var chair = Find(room, "RockingChair")?.GetComponent<AudioSource>();
+            var chairCreaks = Clips("Creak", "creak2");
+            if (chair && chairCreaks.Length > 0) chair.clip = chairCreaks[0];
+            var can = Find(room, "RustedCan")?.GetComponent<AudioSource>();
+            var falls = Clips("Foley", "metal_falling");
+            if (can && falls.Length > 0) can.clip = falls[0];
+            var buzz = Find(room, "CeilingLight")?.GetComponent<AudioSource>();
+            if (buzz) buzz.volume = 0.3f;
+
+            // Recorded stingers for the creature, and a spot at the far end of the corridor.
+            var figure = Find(room, "ShadowFigure")?.GetComponent<ShadowFigure>();
+            if (figure)
+            {
+                var so = new SerializedObject(figure);
+                SetClips(so, "stingers", Clips("Stingers"));
+                var spots = so.FindProperty("spots");
+                foreach (var p in new[] { new Vector3(6.6f, 0f, -0.95f), new Vector3(2.0f, 0f, -0.95f) })
+                {
+                    var t = new GameObject("CorridorSpot").transform;
+                    t.SetParent(Find(room, "ShadowFigureSpots") ?? room, false);
+                    t.localPosition = p;
+                    spots.arraySize++;
+                    spots.GetArrayElementAtIndex(spots.arraySize - 1).objectReferenceValue = t;
+                }
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            // Footsteps that walk down the corridor toward the room, then stop.
+            var marks = Find(room, "CorridorMarks");
+            MovingSoundPath steps = null;
+            if (marks)
+            {
+                var go = new GameObject("CorridorFootsteps");
+                go.transform.SetParent(room, false);
+                go.AddComponent<AudioSource>();
+                steps = go.AddComponent<MovingSoundPath>();
+                var so = new SerializedObject(steps);
+                var path = so.FindProperty("path");
+                path.arraySize = marks.childCount;
+                for (int i = 0; i < marks.childCount; i++) path.GetArrayElementAtIndex(i).objectReferenceValue = marks.GetChild(i);
+                SetClips(so, "clips", Clips("Footsteps"));
+                so.FindProperty("volume").vector2Value = new Vector2(0.35f, 1f);
+                so.FindProperty("auto").boolValue = true;
+                so.FindProperty("firstDelay").floatValue = 60f;
+                so.FindProperty("interval").vector2Value = new Vector2(90f, 150f);
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            // Creaks that cross the ceiling above the player, as if someone walks upstairs.
+            {
+                var creakRoot = new GameObject("CeilingCreakPath").transform;
+                creakRoot.SetParent(room, false);
+                var pts = new List<Transform>();
+                foreach (var p in new[] { new Vector3(-1.2f, 2.8f, -1.1f), new Vector3(-0.4f, 2.8f, -0.4f), new Vector3(0.3f, 2.8f, 0.2f), new Vector3(1.0f, 2.8f, 0.9f) })
+                {
+                    var t = new GameObject("P").transform;
+                    t.SetParent(creakRoot, false);
+                    t.localPosition = p;
+                    pts.Add(t);
+                }
+                var go = new GameObject("CeilingCreaks");
+                go.transform.SetParent(room, false);
+                go.AddComponent<AudioSource>();
+                var creaks = go.AddComponent<MovingSoundPath>();
+                var so = new SerializedObject(creaks);
+                var path = so.FindProperty("path");
+                path.arraySize = pts.Count;
+                for (int i = 0; i < pts.Count; i++) path.GetArrayElementAtIndex(i).objectReferenceValue = pts[i];
+                SetClips(so, "clips", Clips("Creak", "wood_"));
+                so.FindProperty("stepInterval").vector2Value = new Vector2(0.9f, 1.4f);
+                so.FindProperty("volume").vector2Value = new Vector2(0.5f, 0.8f);
+                so.FindProperty("auto").boolValue = true;
+                so.FindProperty("firstDelay").floatValue = 30f;
+                so.FindProperty("interval").vector2Value = new Vector2(50f, 100f);
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            // The haunting uses the corridor footsteps and real slams on the door.
+            var director = room.GetComponent<HauntingDirector>();
+            if (director)
+            {
+                var so = new SerializedObject(director);
+                so.FindProperty("corridorSteps").objectReferenceValue = steps;
+                SetClips(so, "bangClips", Clips("Bang"));
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            // Realistic pick-up and drop sounds on every grabbable object.
+            var foley = room.gameObject.AddComponent<InteractionFoley>();
+            {
+                var so = new SerializedObject(foley);
+                var metalPick = new List<AudioClip>(Clips("Foley", "metalClick"));
+                metalPick.AddRange(Clips("Foley", "keys_"));
+                SetClips(so, "metalPickup", metalPick.ToArray());
+                var cloth = new List<AudioClip>(Clips("Foley", "cloth"));
+                cloth.AddRange(Clips("Foley", "handleSmallLeather"));
+                SetClips(so, "clothPickup", cloth.ToArray());
+                SetClips(so, "woodPickup", Clips("Foley", "wood_misc"));
+                SetClips(so, "metalHit", Clips("Foley", "metal_hit"));
+                SetClips(so, "woodHit", Clips("Foley", "wood_hit"));
+                var latch = Clips("Foley", "metalLatch");
+                if (latch.Length > 0) so.FindProperty("fuseLatch").objectReferenceValue = latch[0];
+                var slam = Clips("Foley", "metal_slam");
+                if (slam.Length > 0) so.FindProperty("breakerSlam").objectReferenceValue = slam[0];
+                so.FindProperty("lighting").objectReferenceValue = room.GetComponent<RoomLightingController>();
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
+        static void Emitter(Transform room, string name, System.Action<SerializedObject> edit)
+        {
+            var e = Find(room, name)?.GetComponent<SpatialAudioEmitter>();
+            if (!e) return;
+            var so = new SerializedObject(e);
+            edit(so);
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void RemoveFallback(Transform room, string name)
+        {
+            var f = Find(room, name)?.GetComponent<ProceduralAudioFallback>();
+            if (f) Object.DestroyImmediate(f);
         }
 
         /// <summary>Escalating haunting (gets worse with every fuse) and the Normal/Extreme switch.</summary>
