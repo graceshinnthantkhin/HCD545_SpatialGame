@@ -26,11 +26,15 @@ namespace LightsOut.Environment
         [Tooltip("Stays visible after it has been fully revealed once.")]
         [SerializeField] bool stayRevealed;
 
+        [Tooltip("Also becomes clearly visible once the room lights are switched on via the breaker.")]
+        [SerializeField] bool revealWhenLightsOn;
+
         TMP_Text[] _texts;
         Renderer[] _renderers;
         Color[] _textColors;
         Color[] _rendererColors;
         MaterialPropertyBlock _block;
+        RoomLightingController _roomLighting;
         float _visibility;
         bool _wasFullyRevealed;
 
@@ -40,10 +44,24 @@ namespace LightsOut.Environment
         void Awake()
         {
             _block = new MaterialPropertyBlock();
+            _roomLighting = FindFirstObjectByType<RoomLightingController>();
+
+            // Always ensure the escape door code stays legible once found OR once room power is restored.
+            if (name.IndexOf("DoorCode", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                stayRevealed = true;
+                revealWhenLightsOn = true;
+                fullRevealIntensity = Mathf.Min(fullRevealIntensity, 0.8f);
+            }
 
             _texts = GetComponentsInChildren<TMP_Text>(true);
             _textColors = new Color[_texts.Length];
-            for (int i = 0; i < _texts.Length; i++) _textColors[i] = _texts[i].color;
+            for (int i = 0; i < _texts.Length; i++)
+            {
+                _textColors[i] = _texts[i].color;
+                if (revealWhenLightsOn && _textColors[i].r < 0.8f)
+                    _textColors[i] = new Color(0.9f, 0.12f, 0.09f, 1f);
+            }
 
             // TextMeshPro has its own MeshRenderer; it is faded through its text colour instead.
             _renderers = System.Array.FindAll(GetComponentsInChildren<Renderer>(true),
@@ -60,9 +78,13 @@ namespace LightsOut.Environment
 
         void Update()
         {
-            float target = _wasFullyRevealed ? 1f : BeamStrength();
+            if (!_roomLighting && revealWhenLightsOn)
+                _roomLighting = FindFirstObjectByType<RoomLightingController>();
+
+            bool litReveal = revealWhenLightsOn && _roomLighting != null && _roomLighting.IsLit;
+            float target = (_wasFullyRevealed || litReveal) ? 1f : BeamStrength();
             _visibility = Mathf.MoveTowards(_visibility, target, Time.deltaTime / fadeTime);
-            if (stayRevealed && _visibility >= 0.99f) _wasFullyRevealed = true;
+            if (stayRevealed && _visibility >= 0.85f) _wasFullyRevealed = true;
             Apply(_visibility);
         }
 
