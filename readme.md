@@ -1,27 +1,4 @@
-
-https://craigsnedeker.itch.io/classic64-asset-library
-
-
-Unity Assets
-https://assetstore.unity.com/lists/for-vr-assessment-7600e34
-
-
-https://drillimpact.itch.io/psx-first-person-arms-free
-
-https://elbolilloduro.itch.io/abandoned-house
-https://elbolilloduro.itch.io/mine
-https://elbolilloduro.itch.io/sewers
-https://kuptchi.itch.io/f
-
-
-Music
-https://pixabay.com/sound-effects/search/horror%20background%20music/
-
-
-
 ## Assets used and licenses
-
-List every asset that ends up in the project (models, textures, sounds, music, fonts) with its source and license. Remove rows for anything not used.
 
 | Asset | Source | License | Used for |
 |---|---|---|---|
@@ -42,7 +19,7 @@ List every asset that ends up in the project (models, textures, sounds, music, f
 | Poly Haven: can_rusted | https://polyhaven.com/a/can_rusted | CC0 (public domain) | Rusted can (clutter) |
 | Poly Haven: russian_food_cans_01 | https://polyhaven.com/a/russian_food_cans_01 | CC0 (public domain) | Food cans (clutter) |
 | 3D Horror Game Monster (Idle pose + skin texture) | https://opengameart.org/content/3d-horror-game-monster (HorrorGameMaker.com) | CC0 (public domain) | Shadow figure and ghost behind the chair |
-| Generated sounds and textures (drone, whispers, creaks, knocks, lullaby, handprints, footprints, TV static) | Made in code by the group (`ProceduralHorrorAudio.cs`, `RoomScares.cs`) | Original | Horror audio and decals |
+| Generated sounds and textures (drone, whispers, creaks, knocks, lullaby, handprints, footprints, TV static) | Made in code by the group (`ProceduralHorrorAudio.cs`, `ProceduralSfx.cs`, `RoomScares.cs`) | Original | Horror audio and decals |
 | 100 CC0 metal and wood SFX (rubberduck) | https://opengameart.org/content/100-cc0-metal-and-wood-sfx | CC0 (public domain) | Knocks, door slams, creaks, pick-up and drop sounds |
 | Horror Hit Soundpack 1 (4 stingers) | https://opengameart.org/content/horror-hit-soundpack-1 | CC0 (public domain) | Creature stingers |
 | 50 RPG sound effects (Kenney) | https://opengameart.org/content/50-rpg-sound-effects | CC0 (public domain) | Footsteps, creaks, cloth, metal click/latch |
@@ -52,5 +29,6 @@ List every asset that ends up in the project (models, textures, sounds, music, f
 | Poly Haven: damaged_plaster (texture) | https://polyhaven.com/a/damaged_plaster | CC0 (public domain) | Ceiling |
 | Poly Haven: distressed_painted_planks (texture) | https://polyhaven.com/a/distressed_painted_planks | CC0 (public domain) | Door |
 | Poly Haven: rusty_metal_02 (texture) | https://polyhaven.com/a/rusty_metal_02 | CC0 (public domain) | Fuse box, posts |
-| _Sound name_ | https://pixabay.com/sound-effects/ | Pixabay Content License | Ambient / radio / whisper / door creak |
-| XR Interaction Toolkit Starter Assets | Unity (package sample) | Unity Companion License | XR rig, interactables |
+| XR Interaction Toolkit samples: Starter Assets, Hands Interaction Demo, XR Interaction Simulator | Unity (package samples) | Unity Companion License | XR rig, hands, interactables, Editor testing |
+| XR Hands sample: HandVisualizer | Unity (package sample) | Unity Companion License | Hand models |
+| LiberationSans font (TextMesh Pro) | Unity TextMesh Pro essential resources | SIL Open Font License 1.1 | UI text |
